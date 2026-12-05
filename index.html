@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0d0e1a" />
+  <title>Eclipse Archimedes — 2D Action-Puzzle Platformer</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="app-root">
+    <!-- Phaser Canvas Container -->
+    <div id="game-container"></div>
+
+    <!-- Subtle landscape suggestion pill on narrow portrait screens (dismissible, non-blocking) -->
+    <div id="orientation-hint" class="orientation-hint hidden" role="status">
+      <span>Rotate to landscape for best temple view</span>
+      <button id="btn-dismiss-orient" class="hint-close" aria-label="Dismiss">&times;</button>
+    </div>
+
+    <!-- ==================== MAIN MENU ==================== -->
+    <section id="screen-menu" class="ui-screen active">
+      <div class="temple-card menu-card">
+        <div class="eclipse-emblem" aria-hidden="true">
+          <div class="emblem-corona"></div>
+          <div class="emblem-sun"></div>
+          <div class="emblem-moon"></div>
+        </div>
+        <p class="eyebrow">ANCIENT MECHANICAL ODYSSEY</p>
+        <h1 class="game-title">ECLIPSE<br /><span>ARCHIMEDES</span></h1>
+        <p class="subtitle">Master the Sun, Moon &amp; Eclipse to escape the sunken temple</p>
+
+        <div class="menu-stats-pill">
+          <span class="stat-gem">&#9670; <strong id="menu-total-crystals">0</strong> / 30 Crystals</span>
+          <span class="stat-sep">&bull;</span>
+          <span class="stat-lvl">Unlocked: <strong id="menu-unlocked-count">1</strong> / 10</span>
+        </div>
+
+        <div class="menu-actions">
+          <button id="btn-play" class="btn-primary btn-lg">
+            <span class="btn-icon">&#9654;</span> PLAY
+          </button>
+          <div class="menu-row">
+            <button id="btn-how-to-play" class="btn-secondary">HOW TO PLAY</button>
+            <button id="btn-settings" class="btn-secondary">SETTINGS</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== LEVEL SELECTION ==================== -->
+    <section id="screen-levels" class="ui-screen">
+      <div class="temple-card levels-card">
+        <header class="card-header">
+          <button id="btn-levels-back" class="btn-icon-only" aria-label="Back">&#8592;</button>
+          <div>
+            <h2>SELECT CHAMBER</h2>
+            <p class="card-sub">Collect all 30 Ancient Energy Crystals</p>
+          </div>
+          <div class="header-crystal-total">&#9670; <span id="levels-total-crystals">0</span>/30</div>
+        </header>
+        <div id="levels-grid" class="levels-grid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== HOW TO PLAY ==================== -->
+    <section id="screen-howto" class="ui-screen">
+      <div class="temple-card howto-card">
+        <header class="card-header">
+          <button id="btn-howto-back" class="btn-icon-only" aria-label="Back">&#8592;</button>
+          <div>
+            <h2>INVENTOR'S CODEX</h2>
+            <p class="card-sub">Controls, Celestial Modes &amp; Temple Mechanics</p>
+          </div>
+          <div class="spacer"></div>
+        </header>
+        <div class="howto-scroll">
+          <div class="howto-grid">
+            <div class="howto-item sun-accent">
+              <h3>&#9728; Sun Mode</h3>
+              <p>Powers <strong>Solar Platforms</strong>, runs ancient brass elevators, opens Sun Doors, and restores normal downward gravity to Moon-Bound blocks.</p>
+            </div>
+            <div class="howto-item moon-accent">
+              <h3>&#9790; Moon Mode</h3>
+              <p>Materializes hidden <strong>Moon Platforms</strong> &amp; invisible pathways, and reverses gravity on silver <strong>Gravity Blocks</strong> so they float upward.</p>
+            </div>
+            <div class="howto-item eclipse-accent">
+              <h3>&#9680; Eclipse Ability</h3>
+              <p>Unites <strong>Sun + Moon</strong> simultaneously for a short burst! Activates special <strong>Eclipse Altars &amp; Gates</strong>. Uses the Eclipse Energy meter and has a brief cooldown.</p>
+            </div>
+            <div class="howto-item mech-accent">
+              <h3>&#9881; Machines &amp; Traps</h3>
+              <p>Push stone crates onto <strong>Pressure Plates</strong>, pull <strong>Levers</strong> with the Interact button, ignite <strong>Checkpoint Braziers</strong>, collect <strong>3 Crystals</strong>, and reach the Astrolabe Portal.</p>
+            </div>
+          </div>
+          <div class="controls-legend">
+            <div><strong>Touch Controls:</strong> Left/Right pads to move &bull; Jump &bull; Interact (levers/altars) &bull; Sun/Moon Switch &bull; Eclipse Burst</div>
+            <div><strong>Keyboard (Testing):</strong> <code>A/D</code> or <code>&larr;/&rarr;</code> Move &bull; <code>W/&uarr;/Space</code> Jump &bull; <code>E/F</code> Interact &bull; <code>Q/Shift</code> Sun/Moon &bull; <code>X/C</code> Eclipse &bull; <code>P/Esc</code> Pause &bull; <code>R</code> Restart</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SETTINGS ==================== -->
+    <section id="screen-settings" class="ui-screen">
+      <div class="temple-card settings-card">
+        <header class="card-header">
+          <button id="btn-settings-back" class="btn-icon-only" aria-label="Back">&#8592;</button>
+          <div>
+            <h2>SETTINGS</h2>
+            <p class="card-sub">Audio &amp; Progress</p>
+          </div>
+          <div class="spacer"></div>
+        </header>
+
+        <div class="settings-body">
+          <div class="setting-row">
+            <div class="setting-label">
+              <span>Music Volume</span>
+              <strong id="lbl-music-vol">70%</strong>
+            </div>
+            <input id="slider-music" type="range" min="0" max="100" value="70" class="temple-slider" />
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-label">
+              <span>Sound Effects Volume</span>
+              <strong id="lbl-sfx-vol">85%</strong>
+            </div>
+            <input id="slider-sfx" type="range" min="0" max="100" value="85" class="temple-slider" />
+          </div>
+
+          <div class="setting-row row-inline">
+            <span>Master Mute</span>
+            <button id="btn-settings-mute" class="btn-toggle">Sound ON</button>
+          </div>
+
+          <div class="setting-divider"></div>
+
+          <div class="setting-row row-inline">
+            <div>
+              <strong>Reset Temple Progress</strong>
+              <p class="mini-note">Clear unlocked levels and crystal records</p>
+            </div>
+            <button id="btn-reset-progress" class="btn-danger">Reset</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== GAMEPLAY HUD & TOUCH CONTROLS ==================== -->
+    <section id="screen-hud" class="ui-hud hidden">
+      <!-- Top HUD Bar -->
+      <div class="hud-top">
+        <div class="hud-left">
+          <div class="hearts-row" id="hud-hearts" aria-label="Health">
+            <span class="heart full">&#9829;</span>
+            <span class="heart full">&#9829;</span>
+            <span class="heart full">&#9829;</span>
+          </div>
+          <div class="crystals-pill" id="hud-crystals">
+            <span class="crystal-dot"></span>
+            <span class="crystal-dot"></span>
+            <span class="crystal-dot"></span>
+            <span id="hud-crystal-text">0/3</span>
+          </div>
+        </div>
+
+        <div class="hud-center">
+          <div class="level-badge" id="hud-level-name">1. Forgotten Entrance</div>
+          <div class="energy-wrap">
+            <span id="hud-mode-badge" class="mode-badge sun">SUN</span>
+            <div class="energy-bar-bg">
+              <div id="hud-energy-fill" class="energy-bar-fill"></div>
+            </div>
+            <span id="hud-timer" class="hud-timer">00:00</span>
+          </div>
+        </div>
+
+        <div class="hud-right">
+          <button id="btn-hud-sound" class="hud-btn" aria-label="Toggle Sound" title="Toggle Sound">&#128266;</button>
+          <button id="btn-hud-restart" class="hud-btn" aria-label="Restart Level" title="Restart Level">&#8635;</button>
+          <button id="btn-hud-pause" class="hud-btn" aria-label="Pause" title="Pause">&#10074;&#10074;</button>
+        </div>
+      </div>
+
+      <!-- In-game contextual toast / tutorial banner -->
+      <div id="hud-toast" class="hud-toast hidden"></div>
+
+      <!-- Bottom Touchscreen Controls -->
+      <div class="touch-controls">
+        <!-- Left Side: Movement -->
+        <div class="touch-left">
+          <button id="touch-left" class="touch-btn move-btn" data-action="left" aria-label="Move Left">
+            <svg viewBox="0 0 24 24"><path d="M15.5 5l-7 7 7 7" stroke="currentColor" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button id="touch-right" class="touch-btn move-btn" data-action="right" aria-label="Move Right">
+            <svg viewBox="0 0 24 24"><path d="M8.5 5l7 7-7 7" stroke="currentColor" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+
+        <!-- Right Side: Abilities & Jump -->
+        <div class="touch-right">
+          <div class="touch-ability-row">
+            <button id="touch-mode" class="touch-btn mode-switch-btn sun-state" data-action="mode" aria-label="Switch Sun or Moon Mode">
+              <span id="touch-mode-icon" class="mode-glyph">&#9728;</span>
+              <span id="touch-mode-label" class="btn-sub">SUN</span>
+            </button>
+            <button id="touch-eclipse" class="touch-btn eclipse-btn" data-action="eclipse" aria-label="Activate Eclipse Power">
+              <span class="eclipse-glyph">&#9680;</span>
+              <span class="btn-sub">ECLIPSE</span>
+              <span id="eclipse-cd-badge" class="cd-badge hidden"></span>
+            </button>
+          </div>
+          <div class="touch-action-row">
+            <button id="touch-interact" class="touch-btn interact-btn" data-action="interact" aria-label="Interact">
+              <span class="action-glyph">&#9881;</span>
+              <span class="btn-sub">USE</span>
+            </button>
+            <button id="touch-jump" class="touch-btn jump-btn" data-action="jump" aria-label="Jump">
+              <svg viewBox="0 0 24 24"><path d="M12 18V6M6 11l6-6 6 6" stroke="currentColor" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span class="btn-sub">JUMP</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PAUSE OVERLAY ==================== -->
+    <section id="screen-pause" class="ui-screen overlay-dim">
+      <div class="temple-card modal-card">
+        <p class="eyebrow">CHAMBER PAUSED</p>
+        <h2 id="pause-level-title">Level 1</h2>
+        <div class="modal-actions">
+          <button id="btn-pause-resume" class="btn-primary btn-lg">RESUME</button>
+          <button id="btn-pause-restart" class="btn-secondary">RESTART LEVEL</button>
+          <button id="btn-pause-settings" class="btn-secondary">AUDIO SETTINGS</button>
+          <button id="btn-pause-menu" class="btn-ghost">MAIN MENU</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== GAME OVER / DEFEATED OVERLAY ==================== -->
+    <section id="screen-gameover" class="ui-screen overlay-dim">
+      <div class="temple-card modal-card">
+        <p class="eyebrow danger-text">THE TEMPLE CLAIMS YOU</p>
+        <h2>LIGHT FADED</h2>
+        <p class="card-sub">Archimedes fell before unlocking the chamber gate.</p>
+        <div class="modal-actions">
+          <button id="btn-gameover-retry" class="btn-primary btn-lg">TRY AGAIN</button>
+          <button id="btn-gameover-levels" class="btn-secondary">LEVEL SELECT</button>
+          <button id="btn-gameover-menu" class="btn-ghost">MAIN MENU</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== LEVEL COMPLETE OVERLAY ==================== -->
+    <section id="screen-complete" class="ui-screen overlay-dim">
+      <div class="temple-card modal-card complete-card">
+        <p class="eyebrow gold-text">CHAMBER UNLOCKED</p>
+        <h2 id="complete-level-name">Forgotten Entrance</h2>
+
+        <div class="complete-crystals" id="complete-crystals">
+          <div class="big-crystal" data-idx="0">&#9670;</div>
+          <div class="big-crystal" data-idx="1">&#9670;</div>
+          <div class="big-crystal" data-idx="2">&#9670;</div>
+        </div>
+
+        <div class="complete-stats">
+          <div class="stat-box">
+            <span>Crystals</span>
+            <strong id="complete-crystal-count">0 / 3</strong>
+          </div>
+          <div class="stat-box">
+            <span>Time</span>
+            <strong id="complete-time">00:00</strong>
+          </div>
+          <div class="stat-box">
+            <span>Best Time</span>
+            <strong id="complete-best-time">00:00</strong>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button id="btn-complete-next" class="btn-primary btn-lg">NEXT CHAMBER &#9654;</button>
+          <div class="menu-row">
+            <button id="btn-complete-replay" class="btn-secondary">REPLAY</button>
+            <button id="btn-complete-levels" class="btn-secondary">LEVELS</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VICTORY SCREEN ==================== -->
+    <section id="screen-victory" class="ui-screen overlay-dim">
+      <div class="temple-card modal-card victory-card">
+        <div class="victory-crown">&#9728; &#9680; &#9790;</div>
+        <p class="eyebrow gold-text">THE FINAL GATE OPENS</p>
+        <h1>VICTORY!</h1>
+        <p class="victory-desc">
+          Archimedes has harnessed the twin forces of Sun and Moon, mastered the Eclipse, and escaped the ancient mechanical temple!
+        </p>
+        <div class="complete-stats">
+          <div class="stat-box">
+            <span>Chambers Cleared</span>
+            <strong>10 / 10</strong>
+          </div>
+          <div class="stat-box">
+            <span>Total Crystals</span>
+            <strong id="victory-total-crystals">0 / 30</strong>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-victory-levels" class="btn-primary btn-lg">REPLAY CHAMBERS</button>
+          <button id="btn-victory-menu" class="btn-secondary">MAIN MENU</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Scripts -->
+  <script src="lib/phaser.min.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/textures.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/scenes/MenuBgScene.js"></script>
+  <script src="js/scenes/GameScene.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
