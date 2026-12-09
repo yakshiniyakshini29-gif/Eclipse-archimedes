@@ -87,6 +87,31 @@ html, body {
   padding: 0 4px;
 }
 
+/* Error Banner */
+.error-banner {
+  position: fixed;
+  top: calc(12px + var(--safe-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(92vw, 520px);
+  background: rgba(48, 14, 24, 0.95);
+  border: 1px solid var(--danger);
+  color: #ffd6dc;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+}
+
+.error-banner.fatal {
+  border-width: 2px;
+  background: rgba(64, 14, 24, 0.98);
+}
+
 /* ==================== UI SCREENS ==================== */
 .ui-screen {
   position: absolute;

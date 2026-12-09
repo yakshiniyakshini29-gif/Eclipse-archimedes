@@ -1,0 +1,116 @@
+/**
+ * Centralized game constants, physics tuning, texture/animation keys, and theme palettes.
+ */
+
+export const STORAGE_KEY = "eclipse_archimedes_save_v1";
+
+export const TOTAL_LEVELS = 10;
+export const CRYSTALS_PER_LEVEL = 3;
+
+export const PHYSICS_CONFIG = Object.freeze({
+  GRAVITY_Y: 1050,
+  WORLD_BOTTOM_PADDING: 140,
+  ABYSS_OFFSET: 50,
+  GRAVITY_BLOCK_LIFT_Y: -1550, // net -500 upward when world gravity is +1050
+  PUSH_ASSIST_SPEED: 125,
+  PLATE_TRIGGER_DX: 34,
+  PLATE_TRIGGER_DY: 36,
+});
+
+export const PLAYER_CONFIG = Object.freeze({
+  MOVE_SPEED: 245,
+  JUMP_VELOCITY: -525,
+  MAX_VX: 280,
+  MAX_VY: 820,
+  BODY_WIDTH: 24,
+  BODY_HEIGHT: 46,
+  BODY_OFFSET_X: 10,
+  BODY_OFFSET_Y: 8,
+  MAX_HEARTS: 3,
+  COYOTE_TIME_SEC: 0.11,
+  JUMP_BUFFER_SEC: 0.13,
+  INTERACT_ANIM_SEC: 0.22,
+  INVULN_DURATION_SEC: 1.25,
+  HURT_KNOCKUP_VY: -340,
+  LEVER_INTERACT_RANGE: 68,
+  ALTAR_INTERACT_RANGE: 76,
+});
+
+export const ECLIPSE_CONFIG = Object.freeze({
+  MAX_ENERGY: 100,
+  MIN_ACTIVATION_ENERGY: 25,
+  DRAIN_PER_SEC: 18,
+  REGEN_PER_SEC: 14,
+  COOLDOWN_SEC: 2.4,
+  CRYSTAL_ENERGY_BONUS: 40,
+});
+
+export const DEFAULT_AUDIO_SETTINGS = Object.freeze({
+  MUSIC_VOLUME: 0.7,
+  SFX_VOLUME: 0.85,
+  MUTED: false,
+});
+
+export const SCENE_KEYS = Object.freeze({
+  BOOT: "BootScene",
+  MENU_BG: "MenuBgScene",
+  GAME: "GameScene",
+});
+
+export const TEXTURE_KEYS = Object.freeze({
+  PLAYER: "player",
+  STONE_BLOCK: "stone_block",
+  PILLAR_BG: "pillar_bg",
+  SUN_PLATFORM: "sun_platform",
+  MOON_PLATFORM: "moon_platform",
+  MECH_DOOR: "mech_door",
+  SUN_DOOR: "sun_door",
+  ECLIPSE_DOOR: "eclipse_door",
+  PUSH_BLOCK: "push_block",
+  GRAVITY_BLOCK: "gravity_block",
+  FALLING_BLOCK: "falling_block",
+  LEVER_OFF: "lever_off",
+  LEVER_ON: "lever_on",
+  PLATE_UP: "plate_up",
+  PLATE_DOWN: "plate_down",
+  ECLIPSE_ALTAR: "eclipse_altar",
+  GEAR_LARGE: "gear_large",
+  GEAR_SMALL: "gear_small",
+  SAW_TRAP: "saw_trap",
+  SPIKES: "spikes",
+  CRYSTAL: "crystal",
+  CHECKPOINT_OFF: "checkpoint_off",
+  CHECKPOINT_ON: "checkpoint_on",
+  PORTAL: "portal",
+  PARTICLE_GLOW: "particle_glow",
+});
+
+export const ANIM_KEYS = Object.freeze({
+  IDLE: "arch_idle",
+  RUN: "arch_run",
+  JUMP: "arch_jump",
+  INTERACT: "arch_interact",
+});
+
+export const THEME_PALETTES = Object.freeze({
+  sun: Object.freeze({
+    skyTop: 0x11152c,
+    skyBottom: 0x21294a,
+    orbColor: 0xf5c351,
+  }),
+  moon: Object.freeze({
+    skyTop: 0x080e24,
+    skyBottom: 0x17294d,
+    orbColor: 0x9fd7ff,
+  }),
+  eclipse: Object.freeze({
+    skyTop: 0x160b26,
+    skyBottom: 0x261742,
+    orbColor: 0xc887ff,
+  }),
+  twilight: Object.freeze({
+    skyTop: 0x11152c,
+    skyBottom: 0x21294a,
+    orbColor: 0xf5c351,
+  }),
+});
