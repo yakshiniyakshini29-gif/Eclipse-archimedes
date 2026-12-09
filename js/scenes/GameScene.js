@@ -4,8 +4,10 @@
  */
 import { AssetLoader } from "../assets/AssetLoader.js";
 import {
+  ANIM_KEYS,
   CRYSTALS_PER_LEVEL,
   ECLIPSE_CONFIG,
+  PLAYER_CONFIG,
   SCENE_KEYS,
   TEXTURE_KEYS,
   TOTAL_LEVELS,
@@ -235,8 +237,21 @@ export class GameScene extends Phaser.Scene {
     if (defeated) {
       this._syncHUD();
       this.isLevelOver = true;
-      this.physics.world.isPaused = true;
-      GameUI.showGameOver();
+      this.playerController.playDeath(fromFall, this.levelData.height);
+
+      let finalized = false;
+      const finishDeath = () => {
+        if (finalized || !this.scene || !this.scene.isActive()) return;
+        finalized = true;
+        this.physics.world.isPaused = true;
+        GameUI.showGameOver();
+      };
+
+      this.playerController.sprite.once(
+        Phaser.Animations.Events.ANIMATION_COMPLETE_KEY + ANIM_KEYS.DEATH,
+        finishDeath
+      );
+      this.time.delayedCall(PLAYER_CONFIG.DEATH_ANIM_SEC * 1000 + 80, finishDeath);
       return;
     }
     this._syncHUD();

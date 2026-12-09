@@ -86,36 +86,27 @@ export const AssetLoader = {
     const anims = scene.anims;
     if (!anims) return;
 
-    if (!anims.exists(ANIM_KEYS.IDLE)) {
-      anims.create({
-        key: ANIM_KEYS.IDLE,
-        frames: anims.generateFrameNumbers(TEXTURE_KEYS.PLAYER, { start: 0, end: 1 }),
-        frameRate: 3,
-        repeat: -1,
-      });
-    }
-    if (!anims.exists(ANIM_KEYS.RUN)) {
-      anims.create({
-        key: ANIM_KEYS.RUN,
-        frames: anims.generateFrameNumbers(TEXTURE_KEYS.PLAYER, { start: 2, end: 5 }),
-        frameRate: 10,
-        repeat: -1,
-      });
-    }
-    if (!anims.exists(ANIM_KEYS.JUMP)) {
-      anims.create({
-        key: ANIM_KEYS.JUMP,
-        frames: [{ key: TEXTURE_KEYS.PLAYER, frame: 6 }],
-        frameRate: 1,
-      });
-    }
-    if (!anims.exists(ANIM_KEYS.INTERACT)) {
-      anims.create({
-        key: ANIM_KEYS.INTERACT,
-        frames: [{ key: TEXTURE_KEYS.PLAYER, frame: 7 }],
-        frameRate: 1,
-      });
-    }
+    const specs = [
+      { key: ANIM_KEYS.IDLE, start: 0, end: 3, frameRate: 4, repeat: -1 },
+      { key: ANIM_KEYS.WALK, start: 4, end: 7, frameRate: 8, repeat: -1 },
+      { key: ANIM_KEYS.RUN, start: 8, end: 13, frameRate: 13, repeat: -1 },
+      { key: ANIM_KEYS.JUMP, start: 14, end: 15, frameRate: 10, repeat: 0 },
+      { key: ANIM_KEYS.FALL, start: 16, end: 17, frameRate: 8, repeat: -1 },
+      { key: ANIM_KEYS.LAND, start: 18, end: 19, frameRate: 14, repeat: 0 },
+      { key: ANIM_KEYS.INTERACT, start: 20, end: 22, frameRate: 12, repeat: 0 },
+      { key: ANIM_KEYS.DEATH, start: 23, end: 26, frameRate: 8, repeat: 0 },
+    ];
+
+    specs.forEach(({ key, start, end, frameRate, repeat }) => {
+      if (!anims.exists(key)) {
+        anims.create({
+          key,
+          frames: anims.generateFrameNumbers(TEXTURE_KEYS.PLAYER, { start, end }),
+          frameRate,
+          repeat,
+        });
+      }
+    });
   },
 
   isReady() {

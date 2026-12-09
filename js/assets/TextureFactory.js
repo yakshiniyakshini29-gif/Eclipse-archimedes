@@ -31,106 +31,166 @@ function registerCanvas(scene, key, canvas) {
   scene.textures.addCanvas(key, canvas);
 }
 
-function drawArchimedesFrame(ctx, ox, oy, pose) {
+const ARCHIMEDES_POSES = [
+  // Idle (0..3): gentle breathing & astrolabe pulse
+  { bob: 0, lean: 0, crouch: 0, legA: 0, legB: 0, liftA: 0, liftB: 0, armX: 0, armY: 0, scarfX: -3, scarfY: 0, orb: 1.0, collapse: 0 },
+  { bob: 0.8, lean: 0, crouch: 0, legA: 0, legB: 0, liftA: 0, liftB: 0, armX: 0.5, armY: 0.6, scarfX: -4.5, scarfY: -0.5, orb: 1.15, collapse: 0 },
+  { bob: 1.4, lean: 0, crouch: 0, legA: 0, legB: 0, liftA: 0, liftB: 0, armX: 0.8, armY: 1, scarfX: -5.5, scarfY: -1, orb: 1.25, collapse: 0 },
+  { bob: 0.6, lean: 0, crouch: 0, legA: 0, legB: 0, liftA: 0, liftB: 0, armX: 0.3, armY: 0.4, scarfX: -4, scarfY: -0.5, orb: 1.1, collapse: 0 },
+
+  // Walking (4..7): balanced stride & mild arm swing
+  { bob: -0.6, lean: 0.04, crouch: 0, legA: -4.5, legB: 4.5, liftA: 1.5, liftB: 0, armX: 2, armY: -0.5, scarfX: -5.5, scarfY: -1, orb: 1.0, collapse: 0 },
+  { bob: 0.4, lean: 0.04, crouch: 0, legA: -1.5, legB: 1.5, liftA: 0.5, liftB: 0.5, armX: 0.5, armY: 0, scarfX: -5, scarfY: -0.5, orb: 1.0, collapse: 0 },
+  { bob: -0.6, lean: 0.04, crouch: 0, legA: 4.5, legB: -4.5, liftA: 0, liftB: 1.5, armX: -2, armY: 0.5, scarfX: -6, scarfY: -1, orb: 1.0, collapse: 0 },
+  { bob: 0.4, lean: 0.04, crouch: 0, legA: 1.5, legB: -1.5, liftA: 0.5, liftB: 0.5, armX: -0.5, armY: 0, scarfX: -5, scarfY: -0.5, orb: 1.0, collapse: 0 },
+
+  // Running (8..13): forward lean, dynamic stride, trailing scarf
+  { bob: -2, lean: 0.12, crouch: 0.5, legA: -8.5, legB: 8.5, liftA: 3.5, liftB: 1, armX: 4.5, armY: -2, scarfX: -10, scarfY: -2.5, orb: 1.1, collapse: 0 },
+  { bob: -0.5, lean: 0.13, crouch: 0.8, legA: -4, legB: 4.5, liftA: 2, liftB: 0, armX: 2.5, armY: -1, scarfX: -11, scarfY: -1.5, orb: 1.1, collapse: 0 },
+  { bob: 0.5, lean: 0.12, crouch: 0.5, legA: 0.5, legB: -0.5, liftA: 0, liftB: 3, armX: 0, armY: 0, scarfX: -9.5, scarfY: -2, orb: 1.05, collapse: 0 },
+  { bob: -2, lean: 0.12, crouch: 0.5, legA: 8.5, legB: -8.5, liftA: 1, liftB: 3.5, armX: -4.5, armY: 1.5, scarfX: -11, scarfY: -2.5, orb: 1.1, collapse: 0 },
+  { bob: -0.5, lean: 0.13, crouch: 0.8, legA: 4, legB: -4.5, liftA: 0, liftB: 2, armX: -2.5, armY: 0.5, scarfX: -10, scarfY: -1.5, orb: 1.1, collapse: 0 },
+  { bob: 0.5, lean: 0.12, crouch: 0.5, legA: -0.5, legB: 0.5, liftA: 3, liftB: 0, armX: 0, armY: 0, scarfX: -9, scarfY: -2, orb: 1.05, collapse: 0 },
+
+  // Jumping (14..15): launch spring & upward knee tuck
+  { bob: -2.5, lean: 0.08, crouch: 0, legA: -4, legB: 5, liftA: 3, liftB: 2, armX: 3.5, armY: -4.5, scarfX: -7, scarfY: 3, orb: 1.25, collapse: 0 },
+  { bob: -3.5, lean: 0.06, crouch: 0, legA: -6, legB: 6.5, liftA: 5.5, liftB: 3.5, armX: 4, armY: -6, scarfX: -6.5, scarfY: 5, orb: 1.3, collapse: 0 },
+
+  // Falling (16..17): bracing legs, outstretched arm, upward streaming scarf
+  { bob: -1, lean: -0.04, crouch: 0, legA: -5.5, legB: 5.5, liftA: 1.5, liftB: 2.5, armX: 5, armY: -4, scarfX: -8, scarfY: -9, orb: 1.0, collapse: 0 },
+  { bob: -0.5, lean: -0.05, crouch: 0, legA: -4.5, legB: 6.5, liftA: 2.5, liftB: 1.5, armX: 5.5, armY: -5, scarfX: -9.5, scarfY: -11, orb: 1.05, collapse: 0 },
+
+  // Landing (18..19): impact crouch squash & recovery
+  { bob: 4.5, lean: 0.1, crouch: 4.5, legA: -5, legB: 5, liftA: 0, liftB: 0, armX: 2.5, armY: 2.5, scarfX: -7, scarfY: 1, orb: 0.95, collapse: 0 },
+  { bob: 2.0, lean: 0.05, crouch: 2.0, legA: -2.5, legB: 2.5, liftA: 0, liftB: 0, armX: 1, armY: 1, scarfX: -4.5, scarfY: 0, orb: 1.0, collapse: 0 },
+
+  // Interaction (20..22): reaching forward with glowing astrolabe orb
+  { bob: 0.5, lean: 0.08, crouch: 0.5, legA: -2, legB: 3, liftA: 0, liftB: 0, armX: 5, armY: -2.5, scarfX: -5, scarfY: -1, orb: 1.35, collapse: 0 },
+  { bob: 0, lean: 0.14, crouch: 0.5, legA: -3, legB: 4, liftA: 0, liftB: 0, armX: 8.5, armY: -4.5, scarfX: -6, scarfY: -1.5, orb: 1.65, collapse: 0 },
+  { bob: 0.5, lean: 0.08, crouch: 0.5, legA: -2, legB: 3, liftA: 0, liftB: 0, armX: 6, armY: -3, scarfX: -4.5, scarfY: -0.5, orb: 1.4, collapse: 0 },
+
+  // Death (23..26): stagger, buckle, collapse, orb fade
+  { bob: 1.5, lean: -0.18, crouch: 1.5, legA: -3, legB: 4, liftA: 0, liftB: 1, armX: -2, armY: -3, scarfX: -7, scarfY: -2, orb: 0.85, collapse: 0.2 },
+  { bob: 5.5, lean: -0.35, crouch: 4, legA: -5, legB: 3, liftA: 1, liftB: 0, armX: -3, armY: 1, scarfX: -8, scarfY: 2, orb: 0.65, collapse: 0.45 },
+  { bob: 11, lean: -0.75, crouch: 5, legA: -6, legB: 4, liftA: 2, liftB: 1, armX: -4, armY: 3, scarfX: -9, scarfY: 5, orb: 0.35, collapse: 0.75 },
+  { bob: 15, lean: -1.15, crouch: 6, legA: -7, legB: 5, liftA: 3, liftB: 2, armX: -4, armY: 4, scarfX: -10, scarfY: 7, orb: 0.15, collapse: 1.0 },
+];
+
+function drawArchimedesFrame(ctx, ox, oy, p) {
   ctx.save();
   ctx.translate(ox, oy);
 
-  const bob = pose === "idle2" ? 1 : pose === "run1" || pose === "run3" ? -1.5 : 0;
-  const legA =
-    pose === "run1" ? -7 : pose === "run2" ? -2 : pose === "run3" ? 7 : pose === "run4" ? 2 : pose === "jump" ? -5 : 0;
-  const legB =
-    pose === "run1" ? 7 : pose === "run2" ? 2 : pose === "run3" ? -7 : pose === "run4" ? -2 : pose === "jump" ? 6 : 0;
+  const bodyY = p.bob + p.crouch;
+  if (p.lean !== 0) {
+    ctx.translate(22, 46);
+    ctx.rotate(p.lean);
+    ctx.translate(-22, -46);
+  }
 
   // Flowing scarf behind Archimedes
   ctx.fillStyle = "#c93b4b";
   ctx.beginPath();
-  ctx.moveTo(15, 22 + bob);
-  const scarfSwing = pose.startsWith("run") ? -9 : pose === "jump" ? -6 : -3;
-  ctx.quadraticCurveTo(6 + scarfSwing, 26 + bob, 5 + scarfSwing, 37 + bob);
-  ctx.lineTo(13, 34 + bob);
+  ctx.moveTo(15, 22 + bodyY);
+  ctx.quadraticCurveTo(6 + p.scarfX, 26 + bodyY + p.scarfY * 0.5, 5 + p.scarfX, 37 + bodyY + p.scarfY);
+  ctx.lineTo(13, 34 + bodyY);
   ctx.closePath();
   ctx.fill();
 
   // Legs
+  const footYBase = 50;
   ctx.strokeStyle = "#d9a97c";
   ctx.lineWidth = 4;
   ctx.lineCap = "round";
+
   ctx.beginPath();
-  ctx.moveTo(20, 39 + bob);
-  ctx.lineTo(19 + legB * 0.65, 50 + (pose === "jump" ? -3 : 0));
+  ctx.moveTo(20, 39 + bodyY);
+  ctx.lineTo(19 + p.legB * 0.65, footYBase - p.liftB);
   ctx.stroke();
 
   ctx.beginPath();
-  ctx.moveTo(24, 39 + bob);
-  ctx.lineTo(25 + legA * 0.65, 50 + (pose === "jump" ? -5 : 0));
+  ctx.moveTo(24, 39 + bodyY);
+  ctx.lineTo(25 + p.legA * 0.65, footYBase - p.liftA);
   ctx.stroke();
 
   // Sandal straps
   ctx.fillStyle = "#8a5a2b";
-  ctx.fillRect(16 + legB * 0.65, 48 + (pose === "jump" ? -3 : 0), 7, 4);
-  ctx.fillRect(22 + legA * 0.65, 48 + (pose === "jump" ? -5 : 0), 7, 4);
+  ctx.fillRect(16 + p.legB * 0.65, footYBase - 2 - p.liftB, 7, 4);
+  ctx.fillRect(22 + p.legA * 0.65, footYBase - 2 - p.liftA, 7, 4);
 
   // Greek Chiton Tunic
-  const tunicGrad = ctx.createLinearGradient(14, 18 + bob, 30, 41 + bob);
+  const tunicGrad = ctx.createLinearGradient(14, 18 + bodyY, 30, 41 + bodyY);
   tunicGrad.addColorStop(0, "#f5efe0");
   tunicGrad.addColorStop(1, "#cbd5e8");
   ctx.fillStyle = tunicGrad;
   ctx.beginPath();
-  drawRoundedRect(ctx, 14, 19 + bob, 16, 22, 4);
+  drawRoundedRect(ctx, 14, 19 + bodyY, 16, Math.max(16, 22 - p.crouch * 0.4), 4);
   ctx.fill();
 
   // Gold/Blue sash & belt
   ctx.fillStyle = "#29528a";
-  ctx.fillRect(14, 30 + bob, 16, 4);
+  ctx.fillRect(14, 30 + bodyY - p.crouch * 0.2, 16, 4);
   ctx.fillStyle = "#f5c351";
-  ctx.fillRect(14, 31 + bob, 16, 2);
+  ctx.fillRect(14, 31 + bodyY - p.crouch * 0.2, 16, 2);
 
   // Bronze Pauldron
   ctx.fillStyle = "#d99b38";
   ctx.beginPath();
-  ctx.arc(22, 21 + bob, 6, Math.PI, 0);
+  ctx.arc(22, 21 + bodyY, 6, Math.PI, 0);
   ctx.fill();
 
   // Head
   ctx.fillStyle = "#f1c29b";
   ctx.beginPath();
-  ctx.arc(22, 12 + bob, 7.2, 0, Math.PI * 2);
+  ctx.arc(22, 12 + bodyY, 7.2, 0, Math.PI * 2);
   ctx.fill();
 
   // Hair
   ctx.fillStyle = "#4b2e21";
   ctx.beginPath();
-  ctx.arc(21.5, 10 + bob, 7.4, Math.PI * 0.9, Math.PI * 2.05);
+  ctx.arc(21.5, 10 + bodyY, 7.4, Math.PI * 0.9, Math.PI * 2.05);
   ctx.fill();
 
   // Brass Inventor Goggles
   ctx.fillStyle = "#d99b38";
-  ctx.fillRect(16, 6 + bob, 12, 4);
-  ctx.fillStyle = "#7ae9ff";
-  ctx.fillRect(18, 6.8 + bob, 3.5, 2.4);
-  ctx.fillRect(23, 6.8 + bob, 3.5, 2.4);
+  ctx.fillRect(16, 6 + bodyY, 12, 4);
+  ctx.fillStyle = p.collapse > 0.6 ? "#4c6b78" : "#7ae9ff";
+  ctx.fillRect(18, 6.8 + bodyY, 3.5, 2.4);
+  ctx.fillRect(23, 6.8 + bodyY, 3.5, 2.4);
 
-  // Eye
+  // Eye (closed / wincing during death collapse)
   ctx.fillStyle = "#1b1d2e";
-  ctx.fillRect(25, 11 + bob, 2, 2.5);
+  if (p.collapse > 0.35) {
+    ctx.fillRect(24.5, 12 + bodyY, 3, 1.3);
+  } else {
+    ctx.fillRect(25, 11 + bodyY, 2, 2.5);
+  }
 
   // Front Arm + Glowing Astrolabe Orb
-  const armReach = pose === "interact" ? 7 : pose.startsWith("run") ? legB * 0.35 : 0;
+  const handX = 28 + p.armX;
+  const handY = 30 + bodyY + p.armY;
   ctx.strokeStyle = "#e8b68c";
   ctx.lineWidth = 3.5;
   ctx.beginPath();
-  ctx.moveTo(22, 23 + bob);
-  ctx.lineTo(28 + armReach, 30 + bob);
+  ctx.moveTo(22, 23 + bodyY);
+  ctx.lineTo(handX, handY);
   ctx.stroke();
 
-  ctx.fillStyle = "#f5c351";
-  ctx.beginPath();
-  ctx.arc(30 + armReach, 30 + bob, 3.3, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "#7ae9ff";
-  ctx.beginPath();
-  ctx.arc(30 + armReach, 30 + bob, 1.7, 0, Math.PI * 2);
-  ctx.fill();
+  if (p.orb > 0.2) {
+    if (p.orb > 1.2) {
+      ctx.fillStyle = `rgba(122, 233, 255, ${Math.min(0.45, (p.orb - 1) * 0.65)})`;
+      ctx.beginPath();
+      ctx.arc(handX + 2, handY, 5.8 * p.orb, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = "#f5c351";
+    ctx.beginPath();
+    ctx.arc(handX + 2, handY, 3.2 * Math.min(1.25, p.orb), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#7ae9ff";
+    ctx.beginPath();
+    ctx.arc(handX + 2, handY, 1.6 * Math.min(1.25, p.orb), 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   ctx.restore();
 }
@@ -281,11 +341,10 @@ export const TextureFactory = {
       });
     }
 
-    // 1. Archimedes Player Spritesheet (8 frames, 44x56)
+    // 1. Archimedes Player Spritesheet (27 frames, 44x56)
     if (!scene.textures.exists(TEXTURE_KEYS.PLAYER)) {
-      const [c, ctx] = makeCanvas(44 * 8, 56, TEXTURE_KEYS.PLAYER);
-      const poses = ["idle1", "idle2", "run1", "run2", "run3", "run4", "jump", "interact"];
-      poses.forEach((p, idx) => drawArchimedesFrame(ctx, idx * 44, 0, p));
+      const [c, ctx] = makeCanvas(44 * ARCHIMEDES_POSES.length, 56, TEXTURE_KEYS.PLAYER);
+      ARCHIMEDES_POSES.forEach((pose, idx) => drawArchimedesFrame(ctx, idx * 44, 0, pose));
       scene.textures.addSpriteSheet(TEXTURE_KEYS.PLAYER, c, { frameWidth: 44, frameHeight: 56 });
     }
 

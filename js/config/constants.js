@@ -19,6 +19,11 @@ export const PHYSICS_CONFIG = Object.freeze({
 
 export const PLAYER_CONFIG = Object.freeze({
   MOVE_SPEED: 245,
+  GROUND_ACCEL: 1900,
+  GROUND_DECEL: 2200,
+  AIR_ACCEL: 1450,
+  AIR_DECEL: 900,
+  WALK_TO_RUN_SPEED: 165,
   JUMP_VELOCITY: -525,
   MAX_VX: 280,
   MAX_VY: 820,
@@ -29,7 +34,11 @@ export const PLAYER_CONFIG = Object.freeze({
   MAX_HEARTS: 3,
   COYOTE_TIME_SEC: 0.11,
   JUMP_BUFFER_SEC: 0.13,
-  INTERACT_ANIM_SEC: 0.22,
+  LANDING_ANIM_SEC: 0.14,
+  LANDING_MIN_FALL_VY: 60,
+  FALL_VY_THRESHOLD: 45,
+  INTERACT_ANIM_SEC: 0.28,
+  DEATH_ANIM_SEC: 0.58,
   INVULN_DURATION_SEC: 1.25,
   HURT_KNOCKUP_VY: -340,
   LEVER_INTERACT_RANGE: 68,
@@ -87,8 +96,12 @@ export const TEXTURE_KEYS = Object.freeze({
 
 export const ANIM_KEYS = Object.freeze({
   IDLE: "arch_idle",
+  WALK: "arch_walk",
   RUN: "arch_run",
   JUMP: "arch_jump",
+  FALL: "arch_fall",
+  LAND: "arch_land",
+  DEATH: "arch_death",
   INTERACT: "arch_interact",
 });
 
