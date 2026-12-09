@@ -59,6 +59,7 @@ class UIController {
       screenId === "screen-menu" ||
       screenId === "screen-levels" ||
       screenId === "screen-howto" ||
+      screenId === "screen-credits" ||
       (screenId === "screen-settings" && this.returnScreenFromSettings === "screen-menu")
     ) {
       hud.classList.add("hidden");
@@ -90,6 +91,12 @@ class UIController {
 
     // Main Menu
     click("btn-play", () => {
+      this.startLevel(1);
+    });
+    click("btn-continue", () => {
+      this.startLevel(GameStorage.getContinueLevel());
+    });
+    click("btn-levels", () => {
       this._renderLevelGrid();
       this.showScreen("screen-levels");
     });
@@ -98,6 +105,7 @@ class UIController {
       this.returnScreenFromSettings = "screen-menu";
       this.showScreen("screen-settings");
     });
+    click("btn-credits", () => this.showScreen("screen-credits"));
 
     // Back buttons
     click("btn-levels-back", () => {
@@ -108,6 +116,7 @@ class UIController {
     click("btn-settings-back", () => {
       this.showScreen(this.returnScreenFromSettings);
     });
+    click("btn-credits-back", () => this.showScreen("screen-menu"));
 
     // HUD Buttons
     click("btn-hud-sound", () => this._toggleMute());
@@ -287,8 +296,16 @@ class UIController {
   _refreshMenuStats() {
     const totalEl = this._el("menu-total-crystals");
     const unlockedEl = this._el("menu-unlocked-count");
+    const continueBadge = this._el("continue-chamber-badge");
+    const continueBtn = this._el("btn-continue");
+    const continueLvl = GameStorage.getContinueLevel();
+
     if (totalEl) totalEl.textContent = GameStorage.getTotalCrystals();
     if (unlockedEl) unlockedEl.textContent = GameStorage.data.unlockedLevel || 1;
+    if (continueBadge) continueBadge.textContent = `CH. ${continueLvl}`;
+    if (continueBtn) {
+      continueBtn.classList.toggle("has-progress", GameStorage.hasSavedProgress());
+    }
   }
 
   _renderLevelGrid() {
@@ -337,6 +354,7 @@ class UIController {
     }
 
     this.currentLevelId = levelId;
+    GameStorage.setLastPlayedLevel(levelId);
     InputManager.clearInputs();
     this.showScreen(null);
 

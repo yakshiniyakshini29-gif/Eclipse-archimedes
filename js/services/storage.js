@@ -13,6 +13,7 @@ import { clamp } from "../utils/math.js";
 function createDefaultData() {
   return {
     unlockedLevel: 1,
+    lastPlayedLevel: 1,
     levelCrystals: {},
     levelBestTime: {},
     musicVolume: DEFAULT_AUDIO_SETTINGS.MUSIC_VOLUME,
@@ -27,6 +28,11 @@ function sanitizeSaveData(raw) {
 
   const unlocked = Number(raw.unlockedLevel);
   base.unlockedLevel = Number.isFinite(unlocked) ? clamp(Math.floor(unlocked), 1, TOTAL_LEVELS) : 1;
+
+  const lastPlayed = Number(raw.lastPlayedLevel);
+  base.lastPlayedLevel = Number.isFinite(lastPlayed)
+    ? clamp(Math.floor(lastPlayed), 1, base.unlockedLevel)
+    : base.unlockedLevel;
 
   if (raw.levelCrystals && typeof raw.levelCrystals === "object") {
     for (let i = 1; i <= TOTAL_LEVELS; i++) {
@@ -125,7 +131,28 @@ class StorageService {
     if (id >= this.data.unlockedLevel && id < TOTAL_LEVELS) {
       this.data.unlockedLevel = id + 1;
     }
+    this.data.lastPlayedLevel = clamp(id < TOTAL_LEVELS ? id + 1 : id, 1, this.data.unlockedLevel);
     this.save();
+  }
+
+  setLastPlayedLevel(levelId) {
+    const id = clamp(Math.floor(Number(levelId) || 1), 1, this.data.unlockedLevel || 1);
+    this.data.lastPlayedLevel = id;
+    this.save();
+  }
+
+  getContinueLevel() {
+    const unlocked = this.data.unlockedLevel || 1;
+    return clamp(Math.floor(Number(this.data.lastPlayedLevel) || unlocked), 1, unlocked);
+  }
+
+  hasSavedProgress() {
+    return (
+      (this.data.unlockedLevel || 1) > 1 ||
+      (this.data.lastPlayedLevel || 1) > 1 ||
+      this.getTotalCrystals() > 0 ||
+      Object.keys(this.data.levelBestTime || {}).length > 0
+    );
   }
 
   getTotalCrystals() {

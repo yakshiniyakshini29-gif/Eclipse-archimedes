@@ -32,6 +32,7 @@
     <section id="screen-menu" class="ui-screen active">
       <div class="temple-card menu-card">
         <div class="eclipse-emblem" aria-hidden="true">
+          <div class="emblem-orbit"></div>
           <div class="emblem-corona"></div>
           <div class="emblem-sun"></div>
           <div class="emblem-moon"></div>
@@ -47,12 +48,22 @@
         </div>
 
         <div class="menu-actions">
-          <button id="btn-play" class="btn-primary btn-lg">
-            <span class="btn-icon">&#9654;</span> PLAY
+          <div class="menu-primary-row">
+            <button id="btn-play" class="btn-primary btn-lg menu-btn">
+              <span class="btn-icon">&#9654;</span> PLAY
+            </button>
+            <button id="btn-continue" class="btn-continue btn-lg menu-btn">
+              <span class="btn-icon">&#8635;</span> CONTINUE
+              <span id="continue-chamber-badge" class="btn-tag">CH. 1</span>
+            </button>
+          </div>
+          <button id="btn-levels" class="btn-temple menu-btn">
+            <span class="btn-icon">&#9783;</span> LEVEL SELECTION
           </button>
-          <div class="menu-row">
-            <button id="btn-how-to-play" class="btn-secondary">HOW TO PLAY</button>
-            <button id="btn-settings" class="btn-secondary">SETTINGS</button>
+          <div class="menu-secondary-row">
+            <button id="btn-settings" class="btn-secondary menu-btn">SETTINGS</button>
+            <button id="btn-credits" class="btn-secondary menu-btn">CREDITS</button>
+            <button id="btn-how-to-play" class="btn-secondary menu-btn">HOW TO PLAY</button>
           </div>
         </div>
       </div>
@@ -153,6 +164,51 @@
               <p class="mini-note">Clear unlocked levels and crystal records</p>
             </div>
             <button id="btn-reset-progress" class="btn-danger">Reset</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== CREDITS ==================== -->
+    <section id="screen-credits" class="ui-screen">
+      <div class="temple-card credits-card">
+        <header class="card-header">
+          <button id="btn-credits-back" class="btn-icon-only" aria-label="Back">&#8592;</button>
+          <div>
+            <h2>CREDITS</h2>
+            <p class="card-sub">Astronomers &amp; Artisans of the Sunken Temple</p>
+          </div>
+          <div class="spacer"></div>
+        </header>
+
+        <div class="credits-scroll">
+          <div class="credits-hero">
+            <span class="credits-glyph">&#9728; &#9680; &#9790;</span>
+            <h3>ECLIPSE ARCHIMEDES</h3>
+            <p>An Ancient Mechanical Action-Puzzle Odyssey</p>
+          </div>
+
+          <div class="credits-grid">
+            <div class="credit-item">
+              <span class="credit-role">GAME DESIGN &amp; ARCHITECTURE</span>
+              <strong>Eclipse Archimedes Studio</strong>
+              <p>10 Chambers of Solar, Lunar, Gravity &amp; Clockwork Puzzles</p>
+            </div>
+            <div class="credit-item">
+              <span class="credit-role">AUDIO &amp; SYNTHESIS</span>
+              <strong>Procedural Web Audio Engine</strong>
+              <p>Dynamic D-Dorian Sun, Moon &amp; Eclipse Lyre Soundscapes</p>
+            </div>
+            <div class="credit-item">
+              <span class="credit-role">VISUALS &amp; RENDERING</span>
+              <strong>Phaser 3 &amp; HTML5 Canvas 2D</strong>
+              <p>Procedural Greek Architecture, Astrolabes &amp; Celestial FX</p>
+            </div>
+            <div class="credit-item">
+              <span class="credit-role">SPECIAL THANKS</span>
+              <strong>Explorers &amp; Inventors</strong>
+              <p>Thank you for mastering the Eclipse across desktop and mobile!</p>
+            </div>
           </div>
         </div>
       </div>
