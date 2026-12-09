@@ -184,6 +184,11 @@ export class GameScene extends Phaser.Scene {
       p.setAlpha(moonOn ? 1 : p._invisibleInSun ? 0.03 : 0.2);
     });
 
+    if (this.playerController) {
+      if (sunOn) PhysicsSystem.resolvePlatformOverlap(this.playerController.sprite, this.world.sunPlatforms);
+      if (moonOn) PhysicsSystem.resolvePlatformOverlap(this.playerController.sprite, this.world.moonPlatforms);
+    }
+
     PhysicsSystem.applyGravityBlocksMode(this.world.gravityBlocks, moonOn);
 
     if (this.eclipseActive) {
@@ -322,7 +327,7 @@ export class GameScene extends Phaser.Scene {
     this._updateEclipseState(dt);
 
     const inputState = this.getMovementInput();
-    this.playerController.update(dt, inputState, this.levelData.height, () => this._damagePlayer(true));
+    this.playerController.update(dt, inputState, this.levelData.height, this.world, () => this._damagePlayer(true));
 
     const dynamicBodies = [this.playerController.sprite];
     this.world.pushBlocks.children.iterate((b) => b && dynamicBodies.push(b));

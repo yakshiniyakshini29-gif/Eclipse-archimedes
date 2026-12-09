@@ -1,5 +1,6 @@
 /**
  * Unified Keyboard & Multi-Touch Input Manager for Eclipse Archimedes.
+ * Supports multi-touch hold buttons, smooth thumb-sliding between left/right pads, and focus-loss reset.
  */
 
 export const GameInput = {
@@ -8,10 +9,35 @@ export const GameInput = {
   jump: false,
 };
 
+const MOVE_BUTTON_IDS = Object.freeze({
+  "touch-left": "left",
+  "touch-right": "right",
+});
+
 class InputController {
   constructor() {
     this.pointerMap = new Map(); // pointerId -> action
     this.touchBound = false;
+  }
+
+  _syncHoldState() {
+    const counts = { left: false, right: false, jump: false };
+    for (const val of this.pointerMap.values()) {
+      if (val in counts) counts[val] = true;
+    }
+
+    Object.keys(counts).forEach((prop) => {
+      GameInput[prop] = counts[prop];
+    });
+
+    const btnMap = {
+      left: document.getElementById("touch-left"),
+      right: document.getElementById("touch-right"),
+      jump: document.getElementById("touch-jump"),
+    };
+    Object.entries(btnMap).forEach(([prop, el]) => {
+      if (el) el.classList.toggle("pressed", counts[prop]);
+    });
   }
 
   bindTouchControls({ onAudioUnlock, onInteract, onModeToggle, onEclipse }) {
@@ -23,18 +49,10 @@ class InputController {
       if (!btn) return;
 
       const release = (e) => {
-        if (this.pointerMap.get(e.pointerId) === prop) {
+        if (this.pointerMap.has(e.pointerId)) {
           this.pointerMap.delete(e.pointerId);
         }
-        let stillHeld = false;
-        for (const val of this.pointerMap.values()) {
-          if (val === prop) {
-            stillHeld = true;
-            break;
-          }
-        }
-        GameInput[prop] = stillHeld;
-        btn.classList.toggle("pressed", stillHeld);
+        this._syncHoldState();
       };
 
       btn.addEventListener("pointerdown", (e) => {
@@ -46,12 +64,26 @@ class InputController {
           // Ignore environments where pointer capture is unavailable
         }
         this.pointerMap.set(e.pointerId, prop);
-        GameInput[prop] = true;
-        btn.classList.add("pressed");
+        this._syncHoldState();
       });
+
+      // Allow smooth thumb sliding directly between left & right movement pads
+      if (prop === "left" || prop === "right") {
+        btn.addEventListener("pointermove", (e) => {
+          if (!this.pointerMap.has(e.pointerId)) return;
+          const under = document.elementFromPoint(e.clientX, e.clientY);
+          const hitBtn = under && under.closest ? under.closest(".move-btn") : null;
+          const nextProp = hitBtn && MOVE_BUTTON_IDS[hitBtn.id];
+          if (nextProp && this.pointerMap.get(e.pointerId) !== nextProp) {
+            this.pointerMap.set(e.pointerId, nextProp);
+            this._syncHoldState();
+          }
+        });
+      }
 
       btn.addEventListener("pointerup", release);
       btn.addEventListener("pointercancel", release);
+      btn.addEventListener("lostpointercapture", release);
     };
 
     const bindTap = (btnId, handler) => {
@@ -78,6 +110,10 @@ class InputController {
     bindTap("touch-eclipse", onEclipse);
 
     document.addEventListener("contextmenu", (e) => e.preventDefault());
+    window.addEventListener("blur", () => this.clearInputs());
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) this.clearInputs();
+    });
   }
 
   bindSceneKeyboard(scene, handlers) {

@@ -1,9 +1,10 @@
 /**
  * Player Entity & Controller for Archimedes.
- * Encapsulates physics-matched movement, coyote/buffer jumping, all 8 animations,
- * aura, invulnerability, death sequence, and interactions.
+ * Encapsulates smooth acceleration/deceleration, responsive turning, variable jump height,
+ * coyote time, jump buffering, accurate landing detection, corner correction, and animations.
  */
 import { ANIM_KEYS, PHYSICS_CONFIG, PLAYER_CONFIG, TEXTURE_KEYS } from "../config/constants.js";
+import { PhysicsSystem } from "../physics/PhysicsSystem.js";
 import { AudioEngine } from "../services/audio.js";
 import { spawnBurst } from "../utils/fx.js";
 
@@ -17,7 +18,10 @@ export class PlayerController {
     this.interactTimer = 0;
     this.landTimer = 0;
     this.prevJumpHeld = false;
+    this.isJumping = false;
     this.wasOnGround = true;
+    this.airborneTime = 0;
+    this.maxAirVy = 0;
     this.prevVy = 0;
     this.isDead = false;
     this.currentAnim = "";
@@ -75,14 +79,15 @@ export class PlayerController {
   _applyHorizontalPhysics(dt, left, right, onGround) {
     const accel = onGround ? PLAYER_CONFIG.GROUND_ACCEL : PLAYER_CONFIG.AIR_ACCEL;
     const decel = onGround ? PLAYER_CONFIG.GROUND_DECEL : PLAYER_CONFIG.AIR_DECEL;
+    const turnAccel = onGround ? PLAYER_CONFIG.GROUND_TURN_ACCEL : PLAYER_CONFIG.AIR_TURN_ACCEL;
     let vx = this.sprite.body.velocity.x;
 
     if (left && !right) {
-      const rate = vx > 0 ? Math.max(accel, decel) : accel;
+      const rate = vx > 0 ? turnAccel : accel;
       vx = Math.max(-PLAYER_CONFIG.MOVE_SPEED, vx - rate * dt);
       this.sprite.setFlipX(true);
     } else if (right && !left) {
-      const rate = vx < 0 ? Math.max(accel, decel) : accel;
+      const rate = vx < 0 ? turnAccel : accel;
       vx = Math.min(PLAYER_CONFIG.MOVE_SPEED, vx + rate * dt);
       this.sprite.setFlipX(false);
     } else {
@@ -95,6 +100,43 @@ export class PlayerController {
 
     this.sprite.body.setVelocityX(vx);
     return vx;
+  }
+
+  _applyJumpPhysics(dt, jumpHeld, onGround) {
+    // Jump buffer registration on press edge
+    if (jumpHeld && !this.prevJumpHeld) {
+      this.jumpBufferTimer = PLAYER_CONFIG.JUMP_BUFFER_SEC;
+    } else {
+      this.jumpBufferTimer = Math.max(0, this.jumpBufferTimer - dt);
+    }
+
+    // Launch jump when buffered and grounded / within coyote window
+    if (this.jumpBufferTimer > 0 && this.coyoteTimer > 0) {
+      this.sprite.body.setVelocityY(PLAYER_CONFIG.JUMP_VELOCITY);
+      this.jumpBufferTimer = 0;
+      this.coyoteTimer = 0;
+      this.landTimer = 0;
+      this.isJumping = true;
+      this.sprite._standingPlatform = null;
+      this.sprite._platformStickTimer = 0;
+      AudioEngine.playJump();
+      spawnBurst(this.scene, this.sprite.x, this.sprite.y + 22, 0xe8e2d0, 5);
+    }
+
+    // Variable jump height: cut upward velocity on early release & apply faster fall-cut gravity
+    const vy = this.sprite.body.velocity.y;
+    if (this.isJumping && vy < 0) {
+      if (!jumpHeld && this.prevJumpHeld) {
+        this.sprite.body.setVelocityY(vy * PLAYER_CONFIG.JUMP_CUT_MULTIPLIER);
+      } else if (!jumpHeld) {
+        this.sprite.body.velocity.y +=
+          PHYSICS_CONFIG.GRAVITY_Y * PLAYER_CONFIG.JUMP_RELEASE_GRAVITY_MULT * dt;
+      }
+    } else if (onGround || vy >= 0) {
+      this.isJumping = false;
+    }
+
+    this.prevJumpHeld = jumpHeld;
   }
 
   _updateAnimationState(onGround, vx, vy) {
@@ -140,40 +182,44 @@ export class PlayerController {
     this._playAnim(ANIM_KEYS.IDLE, 1);
   }
 
-  update(dt, inputState, worldHeight, onFallDamage) {
+  update(dt, inputState, worldHeight, world, onFallDamage) {
     if (this.isDead) {
       this.aura.setPosition(this.sprite.x, this.sprite.y);
       return;
     }
 
-    const { left, right, jump } = inputState;
-    const onGround = this.sprite.body.blocked.down || this.sprite.body.touching.down;
-
-    // Detect landing transition from air to ground
-    if (!this.wasOnGround && onGround && this.prevVy >= PLAYER_CONFIG.LANDING_MIN_FALL_VY) {
-      this.landTimer = PLAYER_CONFIG.LANDING_ANIM_SEC;
-      spawnBurst(this.scene, this.sprite.x, this.sprite.y + 22, 0xd8d0bc, 4);
+    // Head-bonk corner correction before evaluating ground/airborne state
+    if (world && this.prevVy < -60) {
+      PhysicsSystem.tryHeadCornerCorrection(this.sprite, world, this.prevVy);
     }
 
+    // Stabilize contact on moving platforms (especially descending elevators)
+    const ridingMoving = PhysicsSystem.stabilizeMovingPlatformRider(this.sprite, dt);
+    const rawOnGround = this.sprite.body.blocked.down || this.sprite.body.touching.down || ridingMoving;
+    const onGround = rawOnGround && this.sprite.body.velocity.y >= -15;
+
+    // Accurate landing detection: require meaningful air time or downward speed
+    if (!onGround) {
+      this.airborneTime += dt;
+      this.maxAirVy = Math.max(this.maxAirVy, this.sprite.body.velocity.y);
+    } else {
+      if (
+        !this.wasOnGround &&
+        (this.airborneTime >= PLAYER_CONFIG.MIN_AIRBORNE_LAND_SEC ||
+          this.maxAirVy >= PLAYER_CONFIG.LANDING_MIN_FALL_VY)
+      ) {
+        this.landTimer = PLAYER_CONFIG.LANDING_ANIM_SEC;
+        spawnBurst(this.scene, this.sprite.x, this.sprite.y + 22, 0xd8d0bc, 4);
+      }
+      this.airborneTime = 0;
+      this.maxAirVy = 0;
+    }
+
+    const { left, right, jump } = inputState;
     const vx = this._applyHorizontalPhysics(dt, left, right, onGround);
 
     this.coyoteTimer = onGround ? PLAYER_CONFIG.COYOTE_TIME_SEC : Math.max(0, this.coyoteTimer - dt);
-
-    if (jump && !this.prevJumpHeld) {
-      this.jumpBufferTimer = PLAYER_CONFIG.JUMP_BUFFER_SEC;
-    } else {
-      this.jumpBufferTimer = Math.max(0, this.jumpBufferTimer - dt);
-    }
-    this.prevJumpHeld = jump;
-
-    if (this.jumpBufferTimer > 0 && this.coyoteTimer > 0) {
-      this.sprite.body.setVelocityY(PLAYER_CONFIG.JUMP_VELOCITY);
-      this.jumpBufferTimer = 0;
-      this.coyoteTimer = 0;
-      this.landTimer = 0;
-      AudioEngine.playJump();
-      spawnBurst(this.scene, this.sprite.x, this.sprite.y + 22, 0xe8e2d0, 5);
-    }
+    this._applyJumpPhysics(dt, jump, onGround);
 
     if (this.invulnTimer > 0) {
       this.invulnTimer = Math.max(0, this.invulnTimer - dt);
@@ -186,7 +232,7 @@ export class PlayerController {
     if (this.landTimer > 0) this.landTimer = Math.max(0, this.landTimer - dt);
 
     const vy = this.sprite.body.velocity.y;
-    const effectiveOnGround = onGround && vy >= -10;
+    const effectiveOnGround = onGround && vy >= -15;
     this._updateAnimationState(effectiveOnGround, vx, vy);
 
     this.wasOnGround = effectiveOnGround;
@@ -233,11 +279,17 @@ export class PlayerController {
     if (fromFall) {
       this.sprite.setPosition(this.respawnPoint.x, this.respawnPoint.y);
       this.sprite.body.setVelocity(0, 0);
+      this.isJumping = false;
       this.wasOnGround = false;
+      this.airborneTime = 0;
+      this.maxAirVy = 0;
       this.prevVy = 0;
+      this.sprite._standingPlatform = null;
     } else {
       this.sprite.body.setVelocityY(PLAYER_CONFIG.HURT_KNOCKUP_VY);
+      this.isJumping = false;
       this.wasOnGround = false;
+      this.sprite._standingPlatform = null;
     }
     return { damaged: true, defeated: false };
   }

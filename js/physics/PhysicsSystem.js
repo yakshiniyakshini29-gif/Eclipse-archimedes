@@ -1,14 +1,28 @@
 /**
  * Physics & Kinematics System for Eclipse Archimedes.
- * Handles world configuration, shared collider binding, platform carry, block pushing,
- * patrol body movement, gravity inversion, pressure plates, and door mechanics.
+ * Handles world configuration, anti-tunneling, collision correction, moving platform rider stability,
+ * patrol kinematics, gravity inversion, pressure plates, and door mechanics.
  */
-import { PHYSICS_CONFIG } from "../config/constants.js";
+import { PHYSICS_CONFIG, PLAYER_CONFIG } from "../config/constants.js";
 import { AudioEngine } from "../services/audio.js";
 
 function carryRiderOnPlatform(rider, plat) {
-  if (rider.body && plat.body && rider.body.touching.down && plat.body.touching.up) {
-    rider.x += plat.body.deltaX();
+  if (!rider.body || !plat.body) return;
+  if (rider.body.touching.down && plat.body.touching.up) {
+    rider._standingPlatform = plat;
+    rider._platformStickTimer = 0.08;
+
+    const dx = plat.body.deltaX();
+    if (dx !== 0) {
+      rider.body.position.x += dx;
+      rider.body.updateCenter();
+      rider.x += dx;
+    }
+
+    // Match downward platform velocity to prevent micro-bouncing on descending lifts
+    if (plat.body.velocity.y > 0 && rider.body.velocity.y >= 0) {
+      rider.body.velocity.y = Math.max(rider.body.velocity.y, plat.body.velocity.y);
+    }
   }
 }
 
@@ -25,6 +39,7 @@ export const PhysicsSystem = {
   configureWorld(scene, worldW, worldH) {
     scene.physics.world.setBounds(0, 0, worldW, worldH + PHYSICS_CONFIG.WORLD_BOTTOM_PADDING);
     scene.physics.world.gravity.y = PHYSICS_CONFIG.GRAVITY_Y;
+    scene.physics.world.TILE_BIAS = PHYSICS_CONFIG.TILE_BIAS;
   },
 
   /**
@@ -42,7 +57,6 @@ export const PhysicsSystem = {
   },
 
   setupAllCollisions(scene, playerSprite, world, callbacks) {
-    // Player vs world geometry
     this.bindWorldColliders(scene, playerSprite, world);
 
     // Falling blocks trigger on top touch
@@ -81,6 +95,120 @@ export const PhysicsSystem = {
   },
 
   /**
+   * Keeps rider vertically snapped to a descending moving platform so coyote/ground detection stays stable.
+   */
+  stabilizeMovingPlatformRider(sprite, dt) {
+    if (!sprite || !sprite.body) return false;
+    const plat = sprite._standingPlatform;
+    if (!plat || !plat.body || !plat.body.enable) {
+      sprite._standingPlatform = null;
+      sprite._platformStickTimer = 0;
+      return false;
+    }
+
+    const horizOverlap =
+      sprite.body.right > plat.body.left + 2 && sprite.body.left < plat.body.right - 2;
+
+    if (!horizOverlap || sprite.body.velocity.y < -20) {
+      sprite._standingPlatform = null;
+      sprite._platformStickTimer = 0;
+      return false;
+    }
+
+    if (sprite.body.touching.down && plat.body.touching.up) {
+      sprite._platformStickTimer = 0.08;
+      return true;
+    }
+
+    if (sprite._platformStickTimer > 0) {
+      sprite._platformStickTimer = Math.max(0, sprite._platformStickTimer - dt);
+      const gapY = plat.body.top - sprite.body.bottom;
+      if (gapY >= -2 && gapY <= 8 && sprite.body.velocity.y >= 0) {
+        sprite.body.position.y += gapY;
+        sprite.body.updateCenter();
+        sprite.y += gapY;
+        sprite.body.velocity.y = Math.max(0, plat.body.velocity.y);
+        return true;
+      }
+    }
+
+    sprite._standingPlatform = null;
+    return false;
+  },
+
+  /**
+   * Head-bonk corner correction: if only the outer <= 8px of the player clips a ceiling corner
+   * while jumping upward, gently nudge horizontally around the edge and preserve upward momentum.
+   */
+  tryHeadCornerCorrection(playerSprite, world, upwardVy) {
+    const body = playerSprite.body;
+    if (!body || !(body.blocked.up || body.touching.up) || upwardVy >= -60) return false;
+
+    const obstacles = [];
+    world.solidsGroup.children.iterate((s) => s && s.body && s.body.enable && obstacles.push(s.body));
+    world.sunPlatforms.forEach((p) => p.body && p.body.enable && obstacles.push(p.body));
+    world.moonPlatforms.forEach((p) => p.body && p.body.enable && obstacles.push(p.body));
+    world.doors.forEach((d) => d.body && d.body.enable && obstacles.push(d.body));
+
+    const maxNudge = PLAYER_CONFIG.CORNER_CORRECTION_PX;
+    for (const ob of obstacles) {
+      const verticalNear = Math.abs(body.top - ob.bottom) <= 6;
+      if (!verticalNear) continue;
+
+      const leftClip = ob.right - body.left;
+      const rightClip = body.right - ob.left;
+
+      if (leftClip > 0 && leftClip <= maxNudge) {
+        const nudge = leftClip + 1;
+        body.position.x += nudge;
+        body.updateCenter();
+        playerSprite.x += nudge;
+        body.setVelocityY(upwardVy);
+        return true;
+      }
+      if (rightClip > 0 && rightClip <= maxNudge) {
+        const nudge = rightClip + 1;
+        body.position.x -= nudge;
+        body.updateCenter();
+        playerSprite.x -= nudge;
+        body.setVelocityY(upwardVy);
+        return true;
+      }
+    }
+    return false;
+  },
+
+  /**
+   * Prevents the player from getting trapped inside a Sun/Moon platform when it materializes.
+   */
+  resolvePlatformOverlap(playerSprite, platforms) {
+    const body = playerSprite && playerSprite.body;
+    if (!body) return;
+
+    for (const p of platforms) {
+      if (!p.body || !p.body.enable) continue;
+      const pb = p.body;
+      const overlapX = body.right > pb.left + 2 && body.left < pb.right - 2;
+      const overlapY = body.bottom > pb.top + 1 && body.top < pb.bottom - 1;
+      if (!overlapX || !overlapY) continue;
+
+      const topPenetration = body.bottom - pb.top;
+      const bottomPenetration = pb.bottom - body.top;
+      if (topPenetration <= bottomPenetration && topPenetration <= 20) {
+        body.position.y -= topPenetration;
+        body.updateCenter();
+        playerSprite.y -= topPenetration;
+        if (body.velocity.y > 0) body.setVelocityY(0);
+      } else {
+        body.position.y += bottomPenetration + 1;
+        body.updateCenter();
+        playerSprite.y += bottomPenetration + 1;
+        if (body.velocity.y < 0) body.setVelocityY(0);
+      }
+    }
+  },
+
+  /**
    * Shared patrol movement used by both moving platforms and patrolling saw traps.
    */
   movePatrolBody(sprite, cfg, stopAtTurnaround = false) {
@@ -88,7 +216,7 @@ export const PhysicsSystem = {
     const ty = cfg.goingToEnd ? cfg.toY : cfg.startY;
     const dist = Phaser.Math.Distance.Between(sprite.x, sprite.y, tx, ty);
 
-    if (dist < 5) {
+    if (dist < 4) {
       cfg.goingToEnd = !cfg.goingToEnd;
       if (stopAtTurnaround) {
         sprite.body.setVelocity(0, 0);
