@@ -6,6 +6,7 @@
  */
 import { ANIM_KEYS, GRAVITY_DEFS, PHYSICS_CONFIG, PLAYER_CONFIG, TEXTURE_KEYS } from "../config/constants.js";
 import { PhysicsSystem } from "../physics/PhysicsSystem.js";
+import { GearPuzzleSystem } from "../puzzles/GearPuzzleSystem.js";
 import { AudioEngine } from "../services/audio.js";
 import { spawnBurst } from "../utils/fx.js";
 
@@ -372,7 +373,13 @@ export class PlayerController {
     return { damaged: true, defeated: false };
   }
 
-  tryInteract(levers, altars, gravitySwitches, { eclipseActive, signalStates, onToast, onTriggerGravitySwitch }) {
+  tryInteract(
+    levers,
+    altars,
+    gravitySwitches,
+    gearPuzzles,
+    { eclipseActive, signalStates, onToast, onTriggerGravitySwitch }
+  ) {
     if (this.isDead) return false;
     this.interactTimer = PLAYER_CONFIG.INTERACT_ANIM_SEC;
     this._playAnim(ANIM_KEYS.INTERACT, 1);
@@ -386,6 +393,10 @@ export class PlayerController {
         spawnBurst(this.scene, lv.x, lv.y - 10, 0x6dffb8, 10);
         return true;
       }
+    }
+
+    if (GearPuzzleSystem.tryInteractNearest(this.scene, gearPuzzles, this.sprite.x, this.sprite.y, signalStates, onToast)) {
+      return true;
     }
 
     for (const sw of gravitySwitches || []) {
@@ -416,7 +427,7 @@ export class PlayerController {
     return false;
   }
 
-  updateInteractHint(levers, altars, gravitySwitches, eclipseActive) {
+  updateInteractHint(levers, altars, gravitySwitches, gearPuzzles, eclipseActive) {
     if (this.isDead) {
       this.interactHint.setVisible(false);
       return;
@@ -428,6 +439,10 @@ export class PlayerController {
         near = { x: lv.x, y: lv.y - 34, label: "PULL LEVER" };
         break;
       }
+    }
+
+    if (!near) {
+      near = GearPuzzleSystem.getHintForNearest(gearPuzzles, this.sprite.x, this.sprite.y);
     }
 
     if (!near) {

@@ -510,8 +510,9 @@ export const TextureFactory = {
       registerCanvas(scene, TEXTURE_KEYS.ECLIPSE_ALTAR, c);
     }
 
-    // 13. Ancient Gears
-    makeGear(scene, TEXTURE_KEYS.GEAR_LARGE, 84, 10, "#b8822e");
+    // 13. Ancient Gears (84x84, 66x66, 48x48)
+    makeGear(scene, TEXTURE_KEYS.GEAR_LARGE, 84, 12, "#b8822e");
+    makeGear(scene, TEXTURE_KEYS.GEAR_MEDIUM, 66, 10, "#c78e35");
     makeGear(scene, TEXTURE_KEYS.GEAR_SMALL, 48, 8, "#d49b3d");
 
     // 14. Saw-Gear Moving Trap (44x44)

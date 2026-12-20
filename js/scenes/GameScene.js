@@ -20,6 +20,7 @@ import { PlayerController } from "../entities/Player.js";
 import { LevelBuilder } from "../levels/LevelBuilder.js";
 import { LevelManager } from "../levels/LevelManager.js";
 import { PhysicsSystem } from "../physics/PhysicsSystem.js";
+import { GearPuzzleSystem } from "../puzzles/GearPuzzleSystem.js";
 import { AudioEngine } from "../services/audio.js";
 import { GameStorage } from "../services/storage.js";
 import { InputManager } from "../ui/InputManager.js";
@@ -71,6 +72,7 @@ export class GameScene extends Phaser.Scene {
       PhysicsSystem.configureWorld(this, worldW, worldH);
 
       this.backdrop = LevelBuilder.buildBackground(this, this.levelData);
+      this.onGearToast = (msg, ms) => GameUI.showToast(msg, ms);
       this.world = LevelBuilder.buildWorld(this, this.levelData, this.signalStates);
       this.playerController = new PlayerController(this, this.levelData.spawn);
 
@@ -172,6 +174,7 @@ export class GameScene extends Phaser.Scene {
       this.world.levers,
       this.world.altars,
       this.world.gravitySwitches,
+      this.world.gearPuzzles,
       {
         eclipseActive: this.eclipseActive,
         signalStates: this.signalStates,
@@ -507,6 +510,7 @@ export class GameScene extends Phaser.Scene {
     this.backdrop.gears.forEach((g) => {
       g.rotation += g._dir * 0.7 * worldDt;
     });
+    GearPuzzleSystem.update(this.world.gearPuzzles, worldDt);
 
     const gDef = GRAVITY_DEFS[this.gravityDir] || GRAVITY_DEFS.down;
     const viewW = Math.max(this.scale.width, 1280);
@@ -535,6 +539,7 @@ export class GameScene extends Phaser.Scene {
       this.world.levers,
       this.world.altars,
       this.world.gravitySwitches,
+      this.world.gearPuzzles,
       this.eclipseActive
     );
 

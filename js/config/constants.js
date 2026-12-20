@@ -143,6 +143,14 @@ export const TIME_CONFIG = Object.freeze({
   COOLDOWN_SEC: 5.0,
 });
 
+export const GEAR_SIZES = Object.freeze({
+  small: Object.freeze({ texture: "gear_small", radius: 24, teeth: 8, baseSpeed: 1.9 }),
+  medium: Object.freeze({ texture: "gear_medium", radius: 33, teeth: 10, baseSpeed: 1.52 }),
+  large: Object.freeze({ texture: "gear_large", radius: 42, teeth: 12, baseSpeed: 1.26 }),
+});
+
+export const GEAR_INTERACT_RANGE = 76;
+
 export const DEFAULT_AUDIO_SETTINGS = Object.freeze({
   MUSIC_VOLUME: 0.7,
   SFX_VOLUME: 0.85,
@@ -173,6 +181,7 @@ export const TEXTURE_KEYS = Object.freeze({
   PLATE_DOWN: "plate_down",
   ECLIPSE_ALTAR: "eclipse_altar",
   GEAR_LARGE: "gear_large",
+  GEAR_MEDIUM: "gear_medium",
   GEAR_SMALL: "gear_small",
   SAW_TRAP: "saw_trap",
   SPIKES: "spikes",

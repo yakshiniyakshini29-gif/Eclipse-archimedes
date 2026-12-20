@@ -4,6 +4,7 @@
  */
 import { GRAVITY_DEFS, TEXTURE_KEYS, THEME_PALETTES } from "../config/constants.js";
 import { EnemyHazards } from "../entities/Enemies.js";
+import { GearPuzzleSystem } from "../puzzles/GearPuzzleSystem.js";
 
 export const LevelBuilder = {
   buildBackground(scene, levelData) {
@@ -83,6 +84,7 @@ export const LevelBuilder = {
       plates: [],
       altars: [],
       gravitySwitches: [],
+      gearPuzzles: [],
       spikesGroup: scene.physics.add.staticGroup(),
       saws: [],
       checkpoints: [],
@@ -208,6 +210,9 @@ export const LevelBuilder = {
       sp._cooldownUntil = 0;
       world.gravitySwitches.push(sp);
     });
+    // 10c. Interactive Mechanical Gear Puzzles
+    world.gearPuzzles = GearPuzzleSystem.buildPuzzles(scene, levelData.gearPuzzles, signalStates);
+
     // 11. Doors
     (levelData.doors || []).forEach((d) => {
       const key =

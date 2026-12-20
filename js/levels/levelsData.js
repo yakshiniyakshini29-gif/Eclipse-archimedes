@@ -247,20 +247,21 @@ export const LEVELS = [
     name: "The Gear Temple",
     subtitle: "Awaken the bronze cogworks",
     theme: "sun",
-    width: 2720,
+    width: 2800,
     height: 720,
     startMode: "sun",
     spawn: { x: 100, y: 540 },
-    initialToast: "Pull levers to power giant gear shuttles and open mechanical vault gates!",
+    initialToast: "Pull levers to power giant gear shuttles and solve meshed gear trains!",
     solids: [
       { x: 0, y: 600, w: 480, h: 120 },
       { x: 280, y: 500, w: 160, h: 40 },
       { x: 1080, y: 520, w: 320, h: 200 },
       { x: 1120, y: 280, w: 240, h: 40 },
-      { x: 1840, y: 520, w: 880, h: 200 },
+      { x: 1840, y: 520, w: 960, h: 200 },
       { x: 2200, y: 160, w: 40, h: 240 },
+      { x: 2430, y: 160, w: 40, h: 240 },
       { x: 0, y: 0, w: 40, h: 600 },
-      { x: 2680, y: 0, w: 40, h: 520 },
+      { x: 2760, y: 0, w: 40, h: 520 },
     ],
     levers: [
       { id: "l5_shuttle", x: 360, y: 480 },
@@ -278,6 +279,19 @@ export const LEVELS = [
     ],
     doors: [
       { id: "d5_vault", x: 2200, y: 400, h: 120, type: "mech", linkId: "l5_vault" },
+      { id: "d5_gear", x: 2430, y: 400, h: 120, type: "mech", linkId: "gp5_drive" },
+    ],
+    gearPuzzles: [
+      {
+        id: "gp5_drive",
+        name: "Counter-Mesh Drive",
+        linkId: "gp5_drive",
+        gears: [
+          { id: "g5_driver", x: 2282, y: 468, size: "large", interactive: true, control: "reverse", dir: -1, connectedTo: ["g5_idler"] },
+          { id: "g5_idler", x: 2346, y: 424, size: "medium", interactive: false, connectedTo: ["g5_driver", "g5_output"] },
+          { id: "g5_output", x: 2392, y: 468, size: "small", interactive: false, isOutput: true, targetDir: 1, connectedTo: ["g5_idler"] },
+        ],
+      },
     ],
     spikes: [
       { x: 1960, y: 498, count: 3 },
@@ -294,7 +308,7 @@ export const LEVELS = [
       { x: 1180, y: 220 },
       { x: 2020, y: 380 },
     ],
-    portal: { x: 2520, y: 472 },
+    portal: { x: 2610, y: 472 },
     gearsBg: [
       { x: 640, y: 540, size: "large", dir: 1 },
       { x: 720, y: 540, size: "large", dir: -1 },
@@ -312,20 +326,21 @@ export const LEVELS = [
     name: "Hall of Traps",
     subtitle: "Outsmart spinning blades and crumbling stone",
     theme: "twilight",
-    width: 2800,
+    width: 2960,
     height: 720,
     startMode: "sun",
     spawn: { x: 100, y: 540 },
-    initialToast: "Watch for crumbling sandstone blocks and patrolling saw-gears!",
+    initialToast: "Watch for crumbling sandstone blocks, patrolling saw-gears, and astrolabe alignment locks!",
     solids: [
       { x: 0, y: 600, w: 360, h: 120 },
       { x: 780, y: 560, w: 280, h: 160 },
       { x: 1460, y: 520, w: 280, h: 200 },
-      { x: 2180, y: 540, w: 620, h: 180 },
+      { x: 2180, y: 540, w: 780, h: 180 },
       { x: 2240, y: 445, w: 120, h: 40 },
       { x: 2480, y: 180, w: 40, h: 240 },
+      { x: 2670, y: 180, w: 40, h: 240 },
       { x: 0, y: 0, w: 40, h: 600 },
-      { x: 2760, y: 0, w: 40, h: 540 },
+      { x: 2920, y: 0, w: 40, h: 540 },
     ],
     fallingBlocks: [
       { x: 440, y: 570 },
@@ -356,6 +371,18 @@ export const LEVELS = [
     ],
     doors: [
       { id: "d6_exit", x: 2480, y: 420, h: 120, type: "mech", linkId: "l6_exit" },
+      { id: "d6_gear", x: 2670, y: 420, h: 120, type: "mech", linkId: "gp6_align" },
+    ],
+    gearPuzzles: [
+      {
+        id: "gp6_align",
+        name: "Astrolabe Alignment",
+        linkId: "gp6_align",
+        gears: [
+          { id: "g6_crank", x: 2562, y: 476, size: "large", interactive: true, control: "step", angleStep: 2, targetStep: 0, showAlignRing: true, connectedTo: ["g6_wheel"] },
+          { id: "g6_wheel", x: 2630, y: 476, size: "medium", interactive: false, isOutput: true, angleStep: 2, targetStep: 0, showAlignRing: true, connectedTo: ["g6_crank"] },
+        ],
+      },
     ],
     checkpoints: [
       { x: 820, y: 532 },
@@ -366,7 +393,7 @@ export const LEVELS = [
       { x: 1260, y: 320 },
       { x: 1960, y: 360 },
     ],
-    portal: { x: 2650, y: 492 },
+    portal: { x: 2800, y: 492 },
     gearsBg: [
       { x: 920, y: 340, size: "large", dir: 1 },
       { x: 1600, y: 300, size: "large", dir: -1 },
@@ -448,11 +475,11 @@ export const LEVELS = [
     name: "The Broken Observatory",
     subtitle: "Realign the shattered astrolabe decks",
     theme: "moon",
-    width: 3040,
+    width: 3160,
     height: 760,
     startMode: "sun",
     spawn: { x: 100, y: 580 },
-    initialToast: "Combine lifts, pushable crates, and inverted gravity cubes across the Observatory!",
+    initialToast: "Combine lifts, pushable crates, gravity cubes, and compound gear locks across the Observatory!",
     solids: [
       { x: 0, y: 640, w: 680, h: 120 },
       { x: 560, y: 360, w: 560, h: 40 },
@@ -460,10 +487,11 @@ export const LEVELS = [
       { x: 1120, y: 640, w: 1040, h: 120 },
       { x: 1640, y: 460, w: 40, h: 180 },
       { x: 1400, y: 250, w: 560, h: 40 },
-      { x: 2200, y: 540, w: 840, h: 220 },
+      { x: 2200, y: 540, w: 960, h: 220 },
       { x: 2560, y: 200, w: 40, h: 220 },
+      { x: 2820, y: 200, w: 40, h: 220 },
       { x: 0, y: 0, w: 40, h: 640 },
-      { x: 3000, y: 0, w: 40, h: 540 },
+      { x: 3120, y: 0, w: 40, h: 540 },
     ],
     pushBlocks: [
       { x: 340, y: 600 },
@@ -495,6 +523,20 @@ export const LEVELS = [
     doors: [
       { id: "d8_upper", x: 1080, y: 240, h: 120, type: "mech", linkId: "p8_upper" },
       { id: "d8_exit", x: 2560, y: 420, h: 120, type: "mech", linkId: "p8_lower" },
+      { id: "d8_gear", x: 2820, y: 420, h: 120, type: "mech", linkId: "gp8_observatory" },
+    ],
+    gearPuzzles: [
+      {
+        id: "gp8_observatory",
+        name: "Observatory Gear Train",
+        linkId: "gp8_observatory",
+        gears: [
+          { id: "g8_crank", x: 2635, y: 488, size: "small", interactive: true, control: "step", angleStep: 1, targetStep: 0, showAlignRing: true, connectedTo: ["g8_hub"] },
+          { id: "g8_hub", x: 2698, y: 456, size: "large", interactive: false, angleStep: 3, targetStep: 0, showAlignRing: true, connectedTo: ["g8_crank", "g8_drive", "g8_output"] },
+          { id: "g8_drive", x: 2762, y: 492, size: "medium", interactive: true, control: "reverse", dir: -1, connectedTo: ["g8_hub"] },
+          { id: "g8_output", x: 2768, y: 424, size: "small", interactive: false, isOutput: true, targetDir: 1, angleStep: 1, targetStep: 0, showAlignRing: true, connectedTo: ["g8_hub"] },
+        ],
+      },
     ],
     spikes: [
       { x: 1240, y: 618, count: 3 },
@@ -511,7 +553,7 @@ export const LEVELS = [
       { x: 1520, y: 310 },
       { x: 2480, y: 260 },
     ],
-    portal: { x: 2840, y: 492 },
+    portal: { x: 2980, y: 492 },
     gearsBg: [
       { x: 460, y: 490, size: "large", dir: 1 },
       { x: 1640, y: 340, size: "large", dir: -1 },
@@ -601,7 +643,7 @@ export const LEVELS = [
     name: "Archimedes' Final Trial",
     subtitle: "Master every force and escape the temple",
     theme: "eclipse",
-    width: 3520,
+    width: 3640,
     height: 760,
     startMode: "sun",
     spawn: { x: 100, y: 580 },
@@ -613,10 +655,11 @@ export const LEVELS = [
       { x: 1620, y: 200, w: 560, h: 40 },
       { x: 2000, y: 240, w: 40, h: 220 },
       { x: 2140, y: 240, w: 40, h: 220 },
-      { x: 2740, y: 540, w: 780, h: 220 },
+      { x: 2740, y: 540, w: 900, h: 220 },
       { x: 3080, y: 180, w: 40, h: 240 },
+      { x: 3340, y: 180, w: 40, h: 240 },
       { x: 0, y: 0, w: 40, h: 640 },
-      { x: 3480, y: 0, w: 40, h: 540 },
+      { x: 3600, y: 0, w: 40, h: 540 },
     ],
     fallingBlocks: [
       { x: 430, y: 600 },
@@ -660,6 +703,19 @@ export const LEVELS = [
       { id: "d10_1", x: 2000, y: 460, h: 120, type: "mech", linkId: "p10_ceil" },
       { id: "d10_2", x: 2140, y: 460, h: 120, type: "mech", linkId: "p10_floor" },
       { id: "d10_final", x: 3080, y: 420, h: 120, type: "eclipse", linkId: "altar10_final" },
+      { id: "d10_gear", x: 3340, y: 420, h: 120, type: "mech", linkId: "gp10_trial" },
+    ],
+    gearPuzzles: [
+      {
+        id: "gp10_trial",
+        name: "Grand Eclipse Cogwork",
+        linkId: "gp10_trial",
+        gears: [
+          { id: "g10_crank", x: 3165, y: 482, size: "medium", interactive: true, control: "step", angleStep: 1, targetStep: 0, showAlignRing: true, connectedTo: ["g10_drive"] },
+          { id: "g10_drive", x: 3224, y: 446, size: "small", interactive: true, control: "reverse", dir: -1, connectedTo: ["g10_crank", "g10_output"] },
+          { id: "g10_output", x: 3278, y: 482, size: "large", interactive: false, isOutput: true, targetDir: -1, angleStep: 1, targetStep: 0, showAlignRing: true, connectedTo: ["g10_drive"] },
+        ],
+      },
     ],
     saws: [
       { x: 560, y: 460, toX: 760, toY: 460, speed: 150 },
@@ -680,7 +736,7 @@ export const LEVELS = [
       { x: 1880, y: 300 },
       { x: 2560, y: 360 },
     ],
-    portal: { x: 3320, y: 492 },
+    portal: { x: 3480, y: 492 },
     gearsBg: [
       { x: 740, y: 340, size: "large", dir: 1 },
       { x: 1380, y: 420, size: "large", dir: -1 },
