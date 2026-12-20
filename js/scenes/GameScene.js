@@ -81,7 +81,7 @@ export class GameScene extends Phaser.Scene {
 
       PhysicsSystem.setupAllCollisions(this, this.playerController.sprite, this.world, {
         onStepFallingBlock: (fb) => EnemyHazards.triggerFallingBlock(this, fb),
-        onHazardHit: () => this._damagePlayer(false),
+        onHazardHit: (respawnAtCheckpoint = false) => this._damagePlayer(!!respawnAtCheckpoint),
         onTouchLockedDoor: (door) =>
           MechanismSystem.onPlayerTouchLockedDoor(this, door, this.world, this.signalStates),
         onGravitySwitch: (sw) => this._onGravitySwitch(sw, false),
@@ -577,6 +577,8 @@ export class GameScene extends Phaser.Scene {
     MechanismSystem.updateDoors(this, this.world.doors, this.world, worldDt, modeState);
     PhysicsSystem.updateMovingPlatforms(this.world.movingPlatforms, modeState);
     EnemyHazards.updateFallingBlocks(this.world.fallingBlocks, worldDt, worldScale);
+    EnemyHazards.updateMovingSpikes(this.world.movingSpikes, worldScale);
+    EnemyHazards.updateTimedSpikes(this, this.world.timedSpikes, worldDt);
     EnemyHazards.updateSaws(this.world.saws, worldDt, worldScale);
 
     this.backdrop.gears.forEach((g) => {

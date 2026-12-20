@@ -104,6 +104,9 @@ export const LEVELS = [
     spikes: [
       { x: 1620, y: 338, count: 2 },
     ],
+    timedSpikes: [
+      { x: 1480, y: 338, count: 2, retractSec: 1.5, warnSec: 0.75, activeSec: 1.4 },
+    ],
     checkpoints: [
       { x: 1420, y: 332 },
     ],
@@ -156,6 +159,7 @@ export const LEVELS = [
     ],
     spikes: [
       { x: 1280, y: 538, count: 2 },
+      { x: 1440, y: 320, count: 3, orientation: "ceiling" },
     ],
     checkpoints: [
       { x: 960, y: 532 },
@@ -307,6 +311,9 @@ export const LEVELS = [
     spikes: [
       { x: 1960, y: 498, count: 3 },
     ],
+    movingSpikes: [
+      { x: 1100, y: 498, count: 1, toX: 1340, toY: 498, speed: 95 },
+    ],
     saws: [
       { x: 700, y: 450, toX: 860, toY: 450, speed: 130 },
     ],
@@ -376,6 +383,9 @@ export const LEVELS = [
     ],
     spikes: [
       { x: 2300, y: 518, count: 3 },
+    ],
+    timedSpikes: [
+      { x: 1520, y: 498, count: 2, retractSec: 1.4, warnSec: 0.7, activeSec: 1.4 },
     ],
     levers: [
       { id: "l6_exit", x: 2300, y: 425 },

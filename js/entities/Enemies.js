@@ -1,18 +1,154 @@
 /**
- * Enemy & Trap Hazard Entities (Patrolling Saw-Gears, Spikes, Crumbling Falling Blocks).
- * All moving hazards respect Chronos slow-motion time scaling.
+ * Enemy & Trap Hazard Entities:
+ * - Floor & Ceiling Spikes, Moving Spike Traps, Timed Spike Traps (with warning animations)
+ * - Patrolling Saw-Gears
+ * - Crumbling Falling Blocks
+ * All moving & timed hazards respect Chronos slow-motion time scaling.
  */
 import { PHYSICS_CONFIG, TEXTURE_KEYS } from "../config/constants.js";
 import { PhysicsSystem } from "../physics/PhysicsSystem.js";
+import { AudioEngine } from "../services/audio.js";
+import { spawnBurst } from "../utils/fx.js";
 
 export const EnemyHazards = {
+  /**
+   * Creates static floor or ceiling spike strip.
+   */
   createSpikeStrip(spikesGroup, cfg) {
     const count = cfg.count || 1;
+    const isCeiling = cfg.orientation === "ceiling" || !!cfg.ceiling;
     for (let i = 0; i < count; i++) {
       const s = spikesGroup.create(cfg.x + i * 40 + 20, cfg.y + 11, TEXTURE_KEYS.SPIKES).setDepth(4);
+      s.setFlipY(isCeiling);
       s.body.setSize(34, 14);
-      s.body.setOffset(3, 8);
+      s.body.setOffset(3, isCeiling ? 0 : 8);
+      s._orientation = isCeiling ? "ceiling" : "floor";
     }
+  },
+
+  /**
+   * Creates a moving spike carriage patrolling between (x, y) and (toX, toY).
+   */
+  createMovingSpike(scene, cfg) {
+    const count = cfg.count || 1;
+    const isCeiling = cfg.orientation === "ceiling" || !!cfg.ceiling;
+    const w = count * 40;
+    const sp = scene.add.tileSprite(cfg.x + w / 2, cfg.y + 11, w, 22, TEXTURE_KEYS.SPIKES).setDepth(6);
+    sp.setFlipY(isCeiling);
+    scene.physics.add.existing(sp, false);
+    sp.body.setAllowGravity(false);
+    sp.body.setImmovable(true);
+    sp.body.setSize(Math.max(24, w - 6), 14);
+    sp.body.setOffset(3, isCeiling ? 0 : 8);
+    sp._orientation = isCeiling ? "ceiling" : "floor";
+    sp._cfg = {
+      startX: cfg.x + w / 2,
+      startY: cfg.y + 11,
+      toX: (cfg.toX !== undefined ? cfg.toX : cfg.x) + w / 2,
+      toY: (cfg.toY !== undefined ? cfg.toY : cfg.y) + 11,
+      speed: cfg.speed || 110,
+      goingToEnd: true,
+    };
+    return sp;
+  },
+
+  /**
+   * Creates a timed spike trap cycling: retracted -> warning -> extended -> retracted.
+   */
+  createTimedSpike(scene, cfg) {
+    const count = cfg.count || 1;
+    const isCeiling = cfg.orientation === "ceiling" || !!cfg.ceiling;
+    const w = count * 40;
+    const cx = cfg.x + w / 2;
+    const baseY = cfg.y + 11;
+
+    const basePlate = scene.add
+      .rectangle(cx, isCeiling ? cfg.y + 3 : cfg.y + 19, w, 6, 0x3b425c)
+      .setStrokeStyle(1, 0x7a85ab, 0.7)
+      .setDepth(3);
+
+    const warnBar = scene.add
+      .rectangle(cx, isCeiling ? cfg.y + 5 : cfg.y + 17, w - 4, 4, 0xffaa33, 0)
+      .setDepth(5);
+
+    const sp = scene.add.tileSprite(cx, baseY, w, 22, TEXTURE_KEYS.SPIKES).setDepth(4);
+    sp.setFlipY(isCeiling);
+    scene.physics.add.existing(sp, false);
+    sp.body.setAllowGravity(false);
+    sp.body.setImmovable(true);
+    sp.body.setSize(Math.max(24, w - 6), 14);
+    sp.body.setOffset(3, isCeiling ? 0 : 8);
+
+    const retractOffset = isCeiling ? -14 : 14;
+    sp._orientation = isCeiling ? "ceiling" : "floor";
+    sp._baseX = cx;
+    sp._extendedY = baseY;
+    sp._retractedY = baseY + retractOffset;
+    sp._warnY = baseY + retractOffset * 0.65;
+    sp._retractSec = cfg.retractSec || 1.6;
+    sp._warnSec = cfg.warnSec || 0.75;
+    sp._activeSec = cfg.activeSec || 1.5;
+    sp._timer = cfg.phaseOffset || 0;
+    sp._state = "retracted"; // retracted | warning | extended
+    sp._basePlate = basePlate;
+    sp._warnBar = warnBar;
+
+    sp.y = sp._retractedY;
+    sp.setAlpha(0.35);
+    sp.body.enable = false;
+    return sp;
+  },
+
+  updateTimedSpikes(scene, timedSpikes, worldDt) {
+    (timedSpikes || []).forEach((sp) => {
+      if (!sp || !sp.scene) return;
+      sp._timer += worldDt;
+
+      if (sp._state === "retracted") {
+        if (sp._timer >= sp._retractSec) {
+          sp._timer -= sp._retractSec;
+          sp._state = "warning";
+          sp.body.enable = false;
+          sp.setAlpha(0.72);
+          sp.y = sp._warnY;
+          if (sp._warnBar) sp._warnBar.setFillStyle(0xffaa33, 0.85);
+          AudioEngine.playSpikeWarn();
+        }
+      } else if (sp._state === "warning") {
+        const pulse = Math.sin(sp._timer * 42);
+        sp.x = sp._baseX + pulse * 2.2;
+        if (sp._warnBar) {
+          sp._warnBar.setFillStyle(0xff5c6c, 0.55 + 0.45 * Math.abs(pulse));
+        }
+        if (sp._timer >= sp._warnSec) {
+          sp._timer -= sp._warnSec;
+          sp._state = "extended";
+          sp.x = sp._baseX;
+          sp.y = sp._extendedY;
+          sp.setAlpha(1);
+          sp.body.enable = true;
+          if (sp._warnBar) sp._warnBar.setFillStyle(0xff5c6c, 0);
+          AudioEngine.playSpikeExtend();
+          spawnBurst(scene, sp._baseX, sp._extendedY, 0xff8a65, 6);
+        }
+      } else if (sp._state === "extended") {
+        if (sp._timer >= sp._activeSec) {
+          sp._timer -= sp._activeSec;
+          sp._state = "retracted";
+          sp.y = sp._retractedY;
+          sp.setAlpha(0.35);
+          sp.body.enable = false;
+          AudioEngine.playSpikeRetract();
+        }
+      }
+    });
+  },
+
+  updateMovingSpikes(movingSpikes, speedScale = 1) {
+    (movingSpikes || []).forEach((sp) => {
+      if (!sp || !sp.body) return;
+      PhysicsSystem.movePatrolBody(sp, sp._cfg, false, speedScale);
+    });
   },
 
   createSawTrap(scene, cfg) {

@@ -110,6 +110,8 @@ export const LevelBuilder = {
       gravitySwitches: [],
       gearPuzzles: [],
       spikesGroup: scene.physics.add.staticGroup(),
+      movingSpikes: [],
+      timedSpikes: [],
       saws: [],
       checkpoints: [],
       crystals: [],
@@ -270,8 +272,10 @@ export const LevelBuilder = {
     });
     MechanismSystem.decorateDoors(scene, world.doors);
 
-    // 12. Spikes & 13. Moving Saw-Gear Traps
+    // 12. Spikes (Floor, Ceiling, Moving, Timed) & 13. Moving Saw-Gear Traps
     (levelData.spikes || []).forEach((sp) => EnemyHazards.createSpikeStrip(world.spikesGroup, sp));
+    (levelData.movingSpikes || []).forEach((ms) => world.movingSpikes.push(EnemyHazards.createMovingSpike(scene, ms)));
+    (levelData.timedSpikes || []).forEach((ts) => world.timedSpikes.push(EnemyHazards.createTimedSpike(scene, ts)));
     (levelData.saws || []).forEach((sw) => world.saws.push(EnemyHazards.createSawTrap(scene, sw)));
 
     // 14. Checkpoints

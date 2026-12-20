@@ -178,10 +178,18 @@ export const PhysicsSystem = {
     scene.physics.add.collider(world.gravityBlocks, world.gravityBlocks);
     scene.physics.add.collider(world.pushBlocks, world.gravityBlocks);
 
-    // Hazards
-    scene.physics.add.overlap(playerSprite, world.spikesGroup, () => callbacks.onHazardHit());
+    // Hazards (floor/ceiling spikes, moving spikes, timed spikes, saws)
+    scene.physics.add.overlap(playerSprite, world.spikesGroup, () => callbacks.onHazardHit(true));
+    (world.movingSpikes || []).forEach((ms) => {
+      scene.physics.add.overlap(playerSprite, ms, () => callbacks.onHazardHit(true));
+    });
+    (world.timedSpikes || []).forEach((ts) => {
+      scene.physics.add.overlap(playerSprite, ts, () => {
+        if (ts._state === "extended") callbacks.onHazardHit(true);
+      });
+    });
     world.saws.forEach((saw) => {
-      scene.physics.add.overlap(playerSprite, saw, () => callbacks.onHazardHit());
+      scene.physics.add.overlap(playerSprite, saw, () => callbacks.onHazardHit(false));
     });
 
     // Gravity switch objects

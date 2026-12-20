@@ -256,6 +256,19 @@ class SoundEngine {
     this._tone(base * 1.5, base * 2, 0.22, "triangle", 0.24, 0.06);
   }
 
+  playSpikeWarn() {
+    this._tone(680, 520, 0.09, "triangle", 0.16, 0);
+  }
+
+  playSpikeExtend() {
+    this._tone(180, 420, 0.11, "sawtooth", 0.2, 0);
+    this._tone(540, 320, 0.08, "square", 0.1, 0.03);
+  }
+
+  playSpikeRetract() {
+    this._tone(320, 140, 0.1, "triangle", 0.14, 0);
+  }
+
   playPuzzleSolved() {
     this._tone(440, 440, 0.14, "triangle", 0.3, 0);
     this._tone(554.37, 554.37, 0.14, "triangle", 0.3, 0.08);
