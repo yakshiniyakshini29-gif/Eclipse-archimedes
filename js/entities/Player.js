@@ -7,6 +7,7 @@
 import { ANIM_KEYS, GRAVITY_DEFS, PHYSICS_CONFIG, PLAYER_CONFIG, TEXTURE_KEYS } from "../config/constants.js";
 import { PhysicsSystem } from "../physics/PhysicsSystem.js";
 import { GearPuzzleSystem } from "../puzzles/GearPuzzleSystem.js";
+import { LaserPuzzleSystem } from "../puzzles/LaserPuzzleSystem.js";
 import { MechanismSystem } from "../puzzles/MechanismSystem.js";
 import { AudioEngine } from "../services/audio.js";
 import { spawnBurst } from "../utils/fx.js";
@@ -380,7 +381,7 @@ export class PlayerController {
     gravitySwitches,
     gearPuzzles,
     energySwitches,
-    { sunActive, moonActive, eclipseActive, signalStates, onToast, onTriggerGravitySwitch }
+    { sunActive, moonActive, eclipseActive, signalStates, laserSystem, onToast, onTriggerGravitySwitch }
   ) {
     if (this.isDead) return false;
     this.interactTimer = PLAYER_CONFIG.INTERACT_ANIM_SEC;
@@ -412,6 +413,10 @@ export class PlayerController {
       return true;
     }
 
+    if (LaserPuzzleSystem.tryInteractNearest(this.scene, laserSystem, this.sprite.x, this.sprite.y, signalStates)) {
+      return true;
+    }
+
     for (const sw of gravitySwitches || []) {
       if (Phaser.Math.Distance.Between(this.sprite.x, this.sprite.y, sw.x, sw.y) < PLAYER_CONFIG.GRAVITY_SWITCH_RANGE) {
         if (onTriggerGravitySwitch) onTriggerGravitySwitch(sw, true);
@@ -440,7 +445,7 @@ export class PlayerController {
     return false;
   }
 
-  updateInteractHint(levers, altars, gravitySwitches, gearPuzzles, energySwitches, modeCtx) {
+  updateInteractHint(levers, altars, gravitySwitches, gearPuzzles, energySwitches, modeCtx, laserSystem = null) {
     if (this.isDead) {
       this.interactHint.setVisible(false);
       return;
@@ -460,6 +465,10 @@ export class PlayerController {
 
     if (!near) {
       near = GearPuzzleSystem.getHintForNearest(gearPuzzles, this.sprite.x, this.sprite.y);
+    }
+
+    if (!near && laserSystem) {
+      near = LaserPuzzleSystem.getHintForNearest(laserSystem, this.sprite.x, this.sprite.y);
     }
 
     if (!near) {

@@ -443,7 +443,8 @@ export const LEVELS = [
       { x: 1720, y: 220, w: 40, h: 220 },
       { x: 1860, y: 220, w: 40, h: 220 },
       { x: 2440, y: 520, w: 440, h: 200 },
-      { x: 2580, y: 160, w: 40, h: 240 },
+      { x: 2570, y: 160, w: 40, h: 240 },
+      { x: 2685, y: 160, w: 40, h: 240 },
       { x: 0, y: 0, w: 40, h: 600 },
       { x: 2840, y: 0, w: 40, h: 520 },
     ],
@@ -468,12 +469,26 @@ export const LEVELS = [
       { id: "gs7_down", x: 1640, y: 516, dir: "down" },
     ],
     levers: [
-      { id: "l7_timed", x: 2500, y: 500 },
+      { id: "l7_timed", x: 2625, y: 500 },
     ],
     doors: [
       { id: "d7_mech", x: 1720, y: 440, h: 120, type: "mech", linkId: "p7_ceil" },
       { id: "d7_sun", x: 1860, y: 440, h: 120, type: "sun" },
-      { id: "d7_timed", x: 2580, y: 400, h: 120, type: "timed", timedSec: 5.5, linkId: "l7_timed" },
+      { id: "d7_laser", x: 2570, y: 400, h: 120, type: "laser", linkId: "lr7_exit" },
+      { id: "d7_timed", x: 2685, y: 400, h: 120, type: "timed", timedSec: 5.5, linkId: "l7_timed" },
+    ],
+    laserSwitches: [
+      { id: "ls7_rot_ctrl", x: 1340, y: 528, active: false, label: "LASER" },
+    ],
+    lasers: [
+      { id: "lz7_rot", mode: "rotating", x: 1580, y: 245, minAngle: 35, maxAngle: 145, rotSpeed: 42, linkId: "ls7_rot_ctrl", invertLink: true },
+      { id: "lz7_puzzle", mode: "horizontal", dir: "right", x: 2455, y: 486, color: 0x55ebff, harmless: true },
+    ],
+    mirrors: [
+      { id: "m7_1", x: 2505, y: 486, angles: [0, 135, 45, 90], angle: 0 },
+    ],
+    laserReceivers: [
+      { id: "lr7_exit", x: 2505, y: 382 },
     ],
     saws: [
       { x: 2150, y: 370, toX: 2150, toY: 560, speed: 120 },
@@ -487,7 +502,7 @@ export const LEVELS = [
       { x: 1580, y: 300, type: "hidden" },
       { x: 2210, y: 340, type: "gold" },
     ],
-    portal: { x: 2700, y: 472 },
+    portal: { x: 2770, y: 472 },
     gearsBg: [
       { x: 600, y: 320, size: "large", dir: 1 },
       { x: 1540, y: 380, size: "large", dir: -1 },

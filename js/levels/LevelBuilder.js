@@ -6,6 +6,7 @@ import { GRAVITY_DEFS, TEXTURE_KEYS, THEME_PALETTES } from "../config/constants.
 import { CrystalSystem } from "../entities/CrystalSystem.js";
 import { EnemyHazards } from "../entities/Enemies.js";
 import { GearPuzzleSystem } from "../puzzles/GearPuzzleSystem.js";
+import { LaserPuzzleSystem } from "../puzzles/LaserPuzzleSystem.js";
 import { MechanismSystem } from "../puzzles/MechanismSystem.js";
 
 export const LevelBuilder = {
@@ -246,6 +247,9 @@ export const LevelBuilder = {
     // 10c. Interactive Mechanical Gear Puzzles
     world.gearPuzzles = GearPuzzleSystem.buildPuzzles(scene, levelData.gearPuzzles, signalStates);
 
+    // 10d. Laser Puzzle System (emitters, switches, reflective mirrors, receivers)
+    world.laserSystem = LaserPuzzleSystem.build(scene, levelData, signalStates);
+
     // 11. Doors
     (levelData.doors || []).forEach((d) => {
       const key =
@@ -253,11 +257,13 @@ export const LevelBuilder = {
           ? TEXTURE_KEYS.SUN_DOOR
           : d.type === "eclipse"
             ? TEXTURE_KEYS.ECLIPSE_DOOR
-            : d.type === "locked" || d.locked
-              ? TEXTURE_KEYS.LOCKED_DOOR
-              : d.type === "timed" || (d.timedSec || 0) > 0
-                ? TEXTURE_KEYS.TIMED_DOOR
-                : TEXTURE_KEYS.MECH_DOOR;
+            : d.type === "laser"
+              ? TEXTURE_KEYS.LASER_DOOR
+              : d.type === "locked" || d.locked
+                ? TEXTURE_KEYS.LOCKED_DOOR
+                : d.type === "timed" || (d.timedSec || 0) > 0
+                  ? TEXTURE_KEYS.TIMED_DOOR
+                  : TEXTURE_KEYS.MECH_DOOR;
       const h = d.h || 120;
       const door = scene.physics.add.sprite(d.x + 16, d.y + h / 2, key).setDepth(6);
       door.setDisplaySize(32, h);

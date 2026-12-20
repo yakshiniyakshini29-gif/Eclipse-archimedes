@@ -22,6 +22,7 @@ import { LevelBuilder } from "../levels/LevelBuilder.js";
 import { LevelManager } from "../levels/LevelManager.js";
 import { PhysicsSystem } from "../physics/PhysicsSystem.js";
 import { GearPuzzleSystem } from "../puzzles/GearPuzzleSystem.js";
+import { LaserPuzzleSystem } from "../puzzles/LaserPuzzleSystem.js";
 import { MechanismSystem } from "../puzzles/MechanismSystem.js";
 import { AudioEngine } from "../services/audio.js";
 import { GameStorage } from "../services/storage.js";
@@ -194,6 +195,7 @@ export class GameScene extends Phaser.Scene {
         moonActive: this.isMoonActive(),
         eclipseActive: this.eclipseActive,
         signalStates: this.signalStates,
+        laserSystem: this.world.laserSystem,
         onToast: (msg, ms) => GameUI.showToast(msg, ms),
         onTriggerGravitySwitch: (sw) => this._onGravitySwitch(sw, true),
       }
@@ -587,6 +589,18 @@ export class GameScene extends Phaser.Scene {
     EnemyHazards.updateMovingSpikes(this.world.movingSpikes, worldScale);
     EnemyHazards.updateTimedSpikes(this, this.world.timedSpikes, worldDt);
     EnemyHazards.updateSaws(this, this.world.saws, worldDt, worldScale);
+    LaserPuzzleSystem.update(
+      this,
+      this.world,
+      worldDt,
+      this.signalStates,
+      this.playerController.sprite,
+      (seg) => {
+        AudioEngine.playLaserHit();
+        spawnBurst(this, this.playerController.x, this.playerController.y, seg.color || 0xff4b6e, 14);
+        this._damagePlayer(false);
+      }
+    );
 
     this.backdrop.gears.forEach((g) => {
       g.rotation += g._dir * 0.7 * worldDt;
@@ -642,7 +656,8 @@ export class GameScene extends Phaser.Scene {
         sunActive: this.isSunActive(),
         moonActive: this.isMoonActive(),
         eclipseActive: this.eclipseActive,
-      }
+      },
+      this.world.laserSystem
     );
 
     (this.levelData.tutorial || []).forEach((tut, idx) => {

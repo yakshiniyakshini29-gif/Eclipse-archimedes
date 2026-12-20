@@ -274,6 +274,25 @@ class SoundEngine {
     this._tone(620, 210, 0.14, "square", 0.16, 0.03);
   }
 
+  playLaserActivate() {
+    this._tone(360, 880, 0.16, "sawtooth", 0.24, 0);
+    this._tone(720, 1140, 0.14, "sine", 0.18, 0.05);
+  }
+
+  playLaserRedirect() {
+    this._tone(780, 1280, 0.1, "triangle", 0.24, 0);
+  }
+
+  playLaserReceiver() {
+    this._tone(540, 1080, 0.18, "sine", 0.26, 0);
+    this._tone(810, 1320, 0.16, "triangle", 0.2, 0.06);
+  }
+
+  playLaserHit() {
+    this._tone(640, 110, 0.22, "sawtooth", 0.38, 0);
+    this._tone(320, 90, 0.18, "square", 0.26, 0.03);
+  }
+
   playPuzzleSolved() {
     this._tone(440, 440, 0.14, "triangle", 0.3, 0);
     this._tone(554.37, 554.37, 0.14, "triangle", 0.3, 0.08);

@@ -757,5 +757,136 @@ export const TextureFactory = {
 
       registerCanvas(scene, TEXTURE_KEYS.GRAVITY_SWITCH, c);
     }
+
+    // 21. Laser Emitter Housing (38x38, nozzle points +X / angle 0)
+    if (!scene.textures.exists(TEXTURE_KEYS.LASER_EMITTER)) {
+      const [c, ctx] = makeCanvas(38, 38, TEXTURE_KEYS.LASER_EMITTER);
+      ctx.translate(19, 19);
+
+      // Bronze octagonal base
+      ctx.fillStyle = "#2b3248";
+      ctx.strokeStyle = "#f5c351";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      drawRoundedRect(ctx, -14, -14, 26, 28, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      // Focusing nozzle pointing right
+      ctx.fillStyle = "#485478";
+      ctx.fillRect(6, -8, 12, 16);
+      ctx.strokeStyle = "#ffd97d";
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(6, -8, 12, 16);
+
+      // Crystal core
+      const lg = ctx.createRadialGradient(-2, 0, 1, -2, 0, 8);
+      lg.addColorStop(0, "#ffffff");
+      lg.addColorStop(0.5, "#ff5c7c");
+      lg.addColorStop(1, "#70142e");
+      ctx.fillStyle = lg;
+      ctx.beginPath();
+      ctx.arc(-2, 0, 7, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Emitter aperture tip
+      ctx.fillStyle = "#ff8fa3";
+      ctx.fillRect(15, -5, 4, 10);
+
+      registerCanvas(scene, TEXTURE_KEYS.LASER_EMITTER, c);
+    }
+
+    // 22. Reflective Mirror Pedestal (46x46, reflective surface lies horizontally at angle 0)
+    if (!scene.textures.exists(TEXTURE_KEYS.LASER_MIRROR)) {
+      const [c, ctx] = makeCanvas(46, 46, TEXTURE_KEYS.LASER_MIRROR);
+      ctx.translate(23, 23);
+
+      // Subtle outer astrolabe ring
+      ctx.strokeStyle = "rgba(245, 195, 81, 0.55)";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(0, 0, 19, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Bronze clamp backing
+      ctx.fillStyle = "#5c4824";
+      ctx.beginPath();
+      drawRoundedRect(ctx, -18, -5, 36, 10, 4);
+      ctx.fill();
+
+      // Reflective silver-cyan prism blade
+      const mg = ctx.createLinearGradient(-18, 0, 18, 0);
+      mg.addColorStop(0, "#6de5ff");
+      mg.addColorStop(0.5, "#ffffff");
+      mg.addColorStop(1, "#6de5ff");
+      ctx.fillStyle = mg;
+      ctx.fillRect(-17, -2.5, 34, 5);
+
+      // Gold end caps
+      ctx.fillStyle = "#f5c351";
+      ctx.fillRect(-19, -5, 4, 10);
+      ctx.fillRect(15, -5, 4, 10);
+
+      registerCanvas(scene, TEXTURE_KEYS.LASER_MIRROR, c);
+    }
+
+    // 23. Laser Receiver Crystal Node (36x36)
+    if (!scene.textures.exists(TEXTURE_KEYS.LASER_RECEIVER)) {
+      const [c, ctx] = makeCanvas(36, 36, TEXTURE_KEYS.LASER_RECEIVER);
+      ctx.translate(18, 18);
+
+      ctx.fillStyle = "#19263a";
+      ctx.strokeStyle = "#f5c351";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, 15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = "#72f2ff";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(0, 0, 9, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = "#88ecff";
+      ctx.beginPath();
+      ctx.moveTo(0, -6);
+      ctx.lineTo(6, 0);
+      ctx.lineTo(0, 6);
+      ctx.lineTo(-6, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      registerCanvas(scene, TEXTURE_KEYS.LASER_RECEIVER, c);
+    }
+
+    // 24. Laser Activation Switch (off / on) & Laser-Powered Door
+    [
+      [TEXTURE_KEYS.LASER_SWITCH_OFF, false],
+      [TEXTURE_KEYS.LASER_SWITCH_ON, true],
+    ].forEach(([key, active]) => {
+      if (scene.textures.exists(key)) return;
+      const [c, ctx] = makeCanvas(36, 36, key);
+      ctx.translate(18, 18);
+      ctx.fillStyle = "#1c2238";
+      ctx.strokeStyle = active ? "#6dffb8" : "#ff6884";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      drawRoundedRect(ctx, -12, -12, 24, 24, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = active ? "#6dffb8" : "#ff6884";
+      ctx.beginPath();
+      ctx.arc(0, 0, 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      registerCanvas(scene, key, c);
+    });
+
+    if (!scene.textures.exists(TEXTURE_KEYS.LASER_DOOR)) {
+      makeDoor(scene, TEXTURE_KEYS.LASER_DOOR, "#16293d", "#2a4e6e", "#ff6884", "⚡");
+    }
   },
 };

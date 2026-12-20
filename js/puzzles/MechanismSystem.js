@@ -101,6 +101,7 @@ export const MechanismSystem = {
       const cfg = door._cfg;
       door._isLockedType = cfg.type === "locked" || !!cfg.locked;
       door._isTimedType = cfg.type === "timed" || (cfg.timedSec || 0) > 0;
+      door._isLaserType = cfg.type === "laser";
       door._timedDuration = cfg.timedSec || 6.0;
       door._timeRemaining = 0;
       door._lastTickCeil = 0;
@@ -113,6 +114,17 @@ export const MechanismSystem = {
             fontStyle: "bold",
             color: "#ffd6dc",
             backgroundColor: "#4a1826",
+            padding: { x: 5, y: 2 },
+          })
+          .setOrigin(0.5)
+          .setDepth(8);
+      } else if (door._isLaserType) {
+        door._statusBadge = scene.add
+          .text(door.x, door._closedY - (cfg.h || 120) / 2 - 12, "LASER", {
+            fontSize: "10px",
+            fontStyle: "bold",
+            color: "#ff9fb2",
+            backgroundColor: "#142238",
             padding: { x: 5, y: 2 },
           })
           .setOrigin(0.5)
@@ -300,6 +312,8 @@ export const MechanismSystem = {
       msg = "Sun Door! Switch to SUN MODE to open.";
     } else if (cfg.type === "eclipse") {
       msg = "Eclipse Seal! Awaken the linked Eclipse Altar.";
+    } else if (cfg.type === "laser") {
+      msg = "Laser-Powered Gate! Direct a laser beam into the linked Receiver.";
     } else if (door._isTimedType) {
       msg = "Timed Gate! Pull the linked trigger and sprint through!";
     }
@@ -345,7 +359,7 @@ export const MechanismSystem = {
             shouldOpen = true;
           }
         }
-      } else if (cfg.type === "mech" || cfg.type === "locked") {
+      } else if (cfg.type === "mech" || cfg.type === "locked" || cfg.type === "laser") {
         shouldOpen = Array.isArray(cfg.linkIds)
           ? cfg.linkIds.every((id) => isSignalActive(id))
           : isSignalActive(cfg.linkId);
@@ -381,6 +395,10 @@ export const MechanismSystem = {
           door._statusBadge.setText(door._isOpen ? "UNLOCKED" : "LOCKED");
           door._statusBadge.setColor(door._isOpen ? "#b7ffdf" : "#ffd6dc");
           door._statusBadge.setBackgroundColor(door._isOpen ? "#174234" : "#4a1826");
+        } else if (door._isLaserType) {
+          door._statusBadge.setText(door._isOpen ? "POWERED" : "LASER");
+          door._statusBadge.setColor(door._isOpen ? "#b7ffdf" : "#ff9fb2");
+          door._statusBadge.setBackgroundColor(door._isOpen ? "#174234" : "#142238");
         } else if (door._isTimedType) {
           if (door._isOpen) {
             door._statusBadge.setText(`${door._timeRemaining.toFixed(1)}s`);
