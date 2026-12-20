@@ -7,6 +7,8 @@ import {
   ANIM_KEYS,
   CRYSTALS_PER_LEVEL,
   ECLIPSE_CONFIG,
+  GRAVITY_DEFS,
+  GRAVITY_ORDER,
   PLAYER_CONFIG,
   SCENE_KEYS,
   TEXTURE_KEYS,
@@ -75,6 +77,7 @@ export class GameScene extends Phaser.Scene {
       PhysicsSystem.setupAllCollisions(this, this.playerController.sprite, this.world, {
         onStepFallingBlock: (fb) => EnemyHazards.triggerFallingBlock(this, fb),
         onHazardHit: () => this._damagePlayer(false),
+        onGravitySwitch: (sw) => this._onGravitySwitch(sw, false),
         onCheckpoint: (cp) => this._activateCheckpoint(cp),
         onCollectCrystal: (cr) => this._collectCrystal(cr),
         onReachPortal: () => this._completeLevel(),
@@ -96,6 +99,7 @@ export class GameScene extends Phaser.Scene {
       this.scale.on("resize", this._updateCameraZoom, this);
 
       this._applyModeVisuals(false);
+      this._applyGravityVisuals(false);
       AudioEngine.setMood(this.baseMode);
       AudioEngine.startMusic();
 
@@ -164,23 +168,100 @@ export class GameScene extends Phaser.Scene {
 
   triggerInteract() {
     if (this.isLevelOver || this.isPaused || !this.playerController || !this.world) return;
-    this.playerController.tryInteract(this.world.levers, this.world.altars, {
-      eclipseActive: this.eclipseActive,
-      signalStates: this.signalStates,
-      onToast: (msg, ms) => GameUI.showToast(msg, ms),
-    });
+    this.playerController.tryInteract(
+      this.world.levers,
+      this.world.altars,
+      this.world.gravitySwitches,
+      {
+        eclipseActive: this.eclipseActive,
+        signalStates: this.signalStates,
+        onToast: (msg, ms) => GameUI.showToast(msg, ms),
+        onTriggerGravitySwitch: (sw) => this._onGravitySwitch(sw, true),
+      }
+    );
+  }
+
+  setGravityDirection(dir, animate = true) {
+    if (this.isLevelOver || this.isPaused || !this.playerController) return;
+    const validDir = GRAVITY_DEFS[dir] ? dir : "down";
+    const changed = validDir !== this.gravityDir;
+    this.gravityDir = validDir;
+    this.playerController.setGravityDirection(validDir, this.world, animate);
+    this._applyGravityVisuals(animate && changed);
+    if (changed) {
+      AudioEngine.playGravityShift(validDir);
+      GameUI.showToast(`Gravity: ${GRAVITY_DEFS[validDir].label}`, 1200);
+    }
+    this._syncHUD();
   }
 
   triggerGravityShift() {
     if (this.isLevelOver || this.isPaused || !this.playerController) return;
-    this.gravityDir = this.gravityDir === "down" ? "up" : "down";
-    const gravY = this.gravityDir === "up" ? -1050 : 1050;
-    this.physics.world.gravity.y = gravY;
-    this.playerController.sprite.setFlipY(this.gravityDir === "up");
-    AudioEngine.playModeSwitch(this.gravityDir === "up" ? "moon" : "sun");
-    spawnBurst(this, this.playerController.x, this.playerController.y, 0x7ae9ff, 14);
-    GameUI.showToast(this.gravityDir === "up" ? "Gravity Reversed!" : "Gravity Normal", 1200);
-    this._syncHUD();
+    const idx = GRAVITY_ORDER.indexOf(this.gravityDir);
+    const nextDir = GRAVITY_ORDER[(idx + 1) % GRAVITY_ORDER.length];
+    this.setGravityDirection(nextDir, true);
+  }
+
+  _onGravitySwitch(sw, fromAction = false) {
+    if (!sw || this.isLevelOver || this.isPaused) return;
+    const now = this.time.now;
+    if (!fromAction && now < (sw._cooldownUntil || 0)) return;
+
+    let targetDir = sw._dir || "cycle";
+    if (targetDir === "cycle") {
+      const idx = GRAVITY_ORDER.indexOf(this.gravityDir);
+      targetDir = GRAVITY_ORDER[(idx + 1) % GRAVITY_ORDER.length];
+    } else if (fromAction && this.gravityDir === targetDir) {
+      targetDir = "down";
+    }
+
+    if (!fromAction && this.gravityDir === targetDir) return;
+
+    sw._cooldownUntil = now + 750;
+    this.tweens.add({
+      targets: sw,
+      scaleX: 1.32,
+      scaleY: 1.32,
+      duration: 140,
+      yoyo: true,
+      ease: "Back.easeOut",
+    });
+    spawnBurst(this, sw.x, sw.y, GRAVITY_DEFS[targetDir].streamColor, 14);
+    this.setGravityDirection(targetDir, true);
+  }
+
+  _applyGravityVisuals(withFX) {
+    const def = GRAVITY_DEFS[this.gravityDir] || GRAVITY_DEFS.down;
+    const isHoriz = def.gx !== 0;
+
+    if (this.backdrop && this.backdrop.gravityStreams) {
+      this.backdrop.gravityStreams.forEach((st) => {
+        st.setFillStyle(def.streamColor, this.gravityDir === "down" ? 0.14 : 0.28);
+        st.setSize(isHoriz ? 22 : 3, isHoriz ? 3 : 22);
+      });
+    }
+
+    if (!this.eclipseActive && !this.timeSlowActive && this.playerController) {
+      this.playerController.setAuraStyle(def.auraColor, this.gravityDir === "down" ? 0.18 : 0.26);
+    }
+
+    if (withFX && this.playerController) {
+      // Shockwave ring + directional burst + subtle shake
+      const ring = this.add
+        .circle(this.playerController.x, this.playerController.y, 14)
+        .setStrokeStyle(2.5, def.streamColor, 0.85)
+        .setDepth(21);
+      this.tweens.add({
+        targets: ring,
+        scale: 3.4,
+        alpha: 0,
+        duration: 280,
+        ease: "Cubic.easeOut",
+        onComplete: () => ring.destroy(),
+      });
+      spawnBurst(this, this.playerController.x, this.playerController.y, def.streamColor, 16);
+      this.cameras.main.shake(75, 0.004);
+    }
   }
 
   triggerTimeManipulation() {
@@ -257,7 +338,7 @@ export class GameScene extends Phaser.Scene {
     if (cp._lit) return;
     cp._lit = true;
     cp.setTexture(TEXTURE_KEYS.CHECKPOINT_ON);
-    this.playerController.setRespawnPoint(cp.x, cp.y - 14);
+    this.playerController.setRespawnPoint(cp.x, cp.y - 14, this.gravityDir);
     this.playerController.healOne();
     AudioEngine.playCheckpoint();
     spawnBurst(this, cp.x, cp.y - 16, 0xffe066, 14);
@@ -281,8 +362,13 @@ export class GameScene extends Phaser.Scene {
 
   _damagePlayer(fromFall) {
     if (this.isLevelOver || !this.playerController) return;
-    const { damaged, defeated } = this.playerController.takeDamage(fromFall);
+    const { damaged, defeated } = this.playerController.takeDamage(fromFall, this.world);
     if (!damaged) return;
+
+    if (fromFall && !defeated) {
+      this.gravityDir = this.playerController.gravityDir;
+      this._applyGravityVisuals(false);
+    }
 
     if (defeated) {
       this._syncHUD();
@@ -392,7 +478,14 @@ export class GameScene extends Phaser.Scene {
     this._updateEclipseState(dt);
 
     const inputState = this.getMovementInput();
-    this.playerController.update(dt, inputState, this.levelData.height, this.world, () => this._damagePlayer(true));
+    this.playerController.update(
+      dt,
+      inputState,
+      this.levelData.width,
+      this.levelData.height,
+      this.world,
+      () => this._damagePlayer(true)
+    );
 
     const dynamicBodies = [this.playerController.sprite];
     this.world.pushBlocks.children.iterate((b) => b && dynamicBodies.push(b));
@@ -414,6 +507,23 @@ export class GameScene extends Phaser.Scene {
     this.backdrop.gears.forEach((g) => {
       g.rotation += g._dir * 0.7 * worldDt;
     });
+
+    const gDef = GRAVITY_DEFS[this.gravityDir] || GRAVITY_DEFS.down;
+    const viewW = Math.max(this.scale.width, 1280);
+    const viewH = Math.max(this.scale.height, 800);
+    (this.backdrop.gravityStreams || []).forEach((st) => {
+      st.x += gDef.gx * st._speed * dt;
+      st.y += gDef.gy * st._speed * dt;
+      if (st.y > viewH + 30) st.y = -30;
+      else if (st.y < -30) st.y = viewH + 30;
+      if (st.x > viewW + 30) st.x = -30;
+      else if (st.x < -30) st.x = viewW + 30;
+    });
+
+    (this.world.gravitySwitches || []).forEach((sw, idx) => {
+      sw.y = sw._baseY + Math.sin(time * 0.004 + idx) * 3;
+    });
+
     this.world.crystals.forEach((cr) => {
       if (!cr._collected) {
         cr.y = cr._baseY + Math.sin(time * 0.004 + cr._idx) * 5;
@@ -421,7 +531,12 @@ export class GameScene extends Phaser.Scene {
     });
     this.world.portalGlow.setScale(1 + Math.sin(time * 0.005) * 0.12);
 
-    this.playerController.updateInteractHint(this.world.levers, this.world.altars, this.eclipseActive);
+    this.playerController.updateInteractHint(
+      this.world.levers,
+      this.world.altars,
+      this.world.gravitySwitches,
+      this.eclipseActive
+    );
 
     (this.levelData.tutorial || []).forEach((tut, idx) => {
       if (!this.shownTutorials.has(idx) && this.playerController.x >= tut.x) {

@@ -9,6 +9,7 @@ export const CRYSTALS_PER_LEVEL = 3;
 
 export const PHYSICS_CONFIG = Object.freeze({
   GRAVITY_Y: 1050,
+  GRAVITY_MAGNITUDE: 1050,
   TILE_BIAS: 32,
   WORLD_BOTTOM_PADDING: 140,
   ABYSS_OFFSET: 50,
@@ -16,6 +17,79 @@ export const PHYSICS_CONFIG = Object.freeze({
   PUSH_ASSIST_SPEED: 125,
   PLATE_TRIGGER_DX: 34,
   PLATE_TRIGGER_DY: 36,
+});
+
+export const GRAVITY_ORDER = Object.freeze(["down", "up", "left", "right"]);
+
+export const GRAVITY_DEFS = Object.freeze({
+  down: Object.freeze({
+    dir: "down",
+    gx: 0,
+    gy: 1,
+    tx: 1,
+    ty: 0,
+    angle: 0,
+    bodyW: 24,
+    bodyH: 46,
+    offsetX: 10,
+    offsetY: 8,
+    maxVx: 280,
+    maxVy: 820,
+    auraColor: 0xf5c351,
+    streamColor: 0xf5c351,
+    label: "DOWN",
+  }),
+  up: Object.freeze({
+    dir: "up",
+    gx: 0,
+    gy: -1,
+    tx: 1,
+    ty: 0,
+    angle: 180,
+    bodyW: 24,
+    bodyH: 46,
+    offsetX: 10,
+    offsetY: 2,
+    maxVx: 280,
+    maxVy: 820,
+    auraColor: 0x7ae9ff,
+    streamColor: 0x7ae9ff,
+    label: "UP",
+  }),
+  left: Object.freeze({
+    dir: "left",
+    gx: -1,
+    gy: 0,
+    tx: 0,
+    ty: 1,
+    angle: 90,
+    bodyW: 46,
+    bodyH: 24,
+    offsetX: -4,
+    offsetY: 16,
+    maxVx: 820,
+    maxVy: 280,
+    auraColor: 0xc887ff,
+    streamColor: 0xc887ff,
+    label: "LEFT",
+  }),
+  right: Object.freeze({
+    dir: "right",
+    gx: 1,
+    gy: 0,
+    tx: 0,
+    ty: -1,
+    angle: -90,
+    bodyW: 46,
+    bodyH: 24,
+    offsetX: 2,
+    offsetY: 16,
+    maxVx: 820,
+    maxVy: 280,
+    auraColor: 0x6dffb8,
+    streamColor: 0x6dffb8,
+    label: "RIGHT",
+  }),
 });
 
 export const PLAYER_CONFIG = Object.freeze({
@@ -44,6 +118,8 @@ export const PLAYER_CONFIG = Object.freeze({
   MIN_AIRBORNE_LAND_SEC: 0.06,
   FALL_VY_THRESHOLD: 45,
   CORNER_CORRECTION_PX: 8,
+  GRAVITY_TRANSITION_MS: 220,
+  GRAVITY_SWITCH_RANGE: 64,
   INTERACT_ANIM_SEC: 0.28,
   DEATH_ANIM_SEC: 0.58,
   INVULN_DURATION_SEC: 1.25,
@@ -105,6 +181,7 @@ export const TEXTURE_KEYS = Object.freeze({
   CHECKPOINT_ON: "checkpoint_on",
   PORTAL: "portal",
   PARTICLE_GLOW: "particle_glow",
+  GRAVITY_SWITCH: "gravity_switch",
 });
 
 export const ANIM_KEYS = Object.freeze({

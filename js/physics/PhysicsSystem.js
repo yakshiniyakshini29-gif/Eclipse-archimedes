@@ -1,27 +1,74 @@
 /**
  * Physics & Kinematics System for Eclipse Archimedes.
- * Handles world configuration, anti-tunneling, collision correction, moving platform rider stability,
- * patrol kinematics, gravity inversion, pressure plates, and door mechanics.
+ * Handles world configuration, 4-direction gravity application, collision depenetration,
+ * 4-direction corner correction, moving platform rider stability, patrol kinematics, and switches.
  */
-import { PHYSICS_CONFIG, PLAYER_CONFIG } from "../config/constants.js";
+import { GRAVITY_DEFS, PHYSICS_CONFIG, PLAYER_CONFIG } from "../config/constants.js";
 import { AudioEngine } from "../services/audio.js";
+
+function oppositeDir(dir) {
+  if (dir === "up") return "down";
+  if (dir === "left") return "right";
+  if (dir === "right") return "left";
+  return "up";
+}
+
+function getCollectEnabledObstacles(world) {
+  const obstacles = [];
+  if (!world) return obstacles;
+  world.solidsGroup.children.iterate((s) => s && s.body && s.body.enable && obstacles.push(s.body));
+  world.sunPlatforms.forEach((p) => p.body && p.body.enable && obstacles.push(p.body));
+  world.moonPlatforms.forEach((p) => p.body && p.body.enable && obstacles.push(p.body));
+  world.doors.forEach((d) => d.body && d.body.enable && obstacles.push(d.body));
+  world.fallingBlocks.forEach((fb) => fb.body && fb.body.enable && obstacles.push(fb.body));
+  return obstacles;
+}
 
 function carryRiderOnPlatform(rider, plat) {
   if (!rider.body || !plat.body) return;
-  if (rider.body.touching.down && plat.body.touching.up) {
+  const dir = rider._gravityDir || "down";
+
+  if (dir === "down" && rider.body.touching.down && plat.body.touching.up) {
     rider._standingPlatform = plat;
     rider._platformStickTimer = 0.08;
-
     const dx = plat.body.deltaX();
     if (dx !== 0) {
       rider.body.position.x += dx;
       rider.body.updateCenter();
       rider.x += dx;
     }
-
-    // Match downward platform velocity to prevent micro-bouncing on descending lifts
     if (plat.body.velocity.y > 0 && rider.body.velocity.y >= 0) {
       rider.body.velocity.y = Math.max(rider.body.velocity.y, plat.body.velocity.y);
+    }
+  } else if (dir === "up" && rider.body.touching.up && plat.body.touching.down) {
+    rider._standingPlatform = plat;
+    rider._platformStickTimer = 0.08;
+    const dx = plat.body.deltaX();
+    if (dx !== 0) {
+      rider.body.position.x += dx;
+      rider.body.updateCenter();
+      rider.x += dx;
+    }
+    if (plat.body.velocity.y < 0 && rider.body.velocity.y <= 0) {
+      rider.body.velocity.y = Math.min(rider.body.velocity.y, plat.body.velocity.y);
+    }
+  } else if (dir === "left" && rider.body.touching.left && plat.body.touching.right) {
+    rider._standingPlatform = plat;
+    rider._platformStickTimer = 0.08;
+    const dy = plat.body.deltaY();
+    if (dy !== 0) {
+      rider.body.position.y += dy;
+      rider.body.updateCenter();
+      rider.y += dy;
+    }
+  } else if (dir === "right" && rider.body.touching.right && plat.body.touching.left) {
+    rider._standingPlatform = plat;
+    rider._platformStickTimer = 0.08;
+    const dy = plat.body.deltaY();
+    if (dy !== 0) {
+      rider.body.position.y += dy;
+      rider.body.updateCenter();
+      rider.y += dy;
     }
   }
 }
@@ -38,14 +85,60 @@ function onPlayerTouchBlock(player, block) {
 export const PhysicsSystem = {
   configureWorld(scene, worldW, worldH) {
     scene.physics.world.setBounds(0, 0, worldW, worldH + PHYSICS_CONFIG.WORLD_BOTTOM_PADDING);
-    scene.physics.world.gravity.y = PHYSICS_CONFIG.GRAVITY_Y;
+    scene.physics.world.gravity.set(0, PHYSICS_CONFIG.GRAVITY_Y);
     scene.physics.world.TILE_BIAS = PHYSICS_CONFIG.TILE_BIAS;
   },
 
+  applyPlayerGravityVector(scene, playerSprite, dir) {
+    const def = GRAVITY_DEFS[dir] || GRAVITY_DEFS.down;
+    const worldGx = scene.physics.world.gravity.x;
+    const worldGy = scene.physics.world.gravity.y;
+    const mag = PHYSICS_CONFIG.GRAVITY_MAGNITUDE;
+    playerSprite.body.setGravity(def.gx * mag - worldGx, def.gy * mag - worldGy);
+    playerSprite._gravityDir = def.dir;
+  },
+
+  isTouchingFace(body, face) {
+    if (!body) return false;
+    return !!(body.blocked[face] || body.touching[face]);
+  },
+
   /**
-   * Shared helper to bind standard world colliders (solids, sun/moon/moving platforms, doors)
-   * to any dynamic sprite or physics group without duplicating loops.
+   * Resolves any body overlap created when rotating the player's hitbox between vertical and horizontal gravity.
    */
+  depenetratePlayer(playerSprite, world) {
+    const body = playerSprite && playerSprite.body;
+    if (!body || !world) return;
+
+    const obstacles = getCollectEnabledObstacles(world);
+    for (let pass = 0; pass < 2; pass++) {
+      for (const ob of obstacles) {
+        const overlapX = Math.min(body.right, ob.right) - Math.max(body.left, ob.left);
+        const overlapY = Math.min(body.bottom, ob.bottom) - Math.max(body.top, ob.top);
+        if (overlapX <= 0.5 || overlapY <= 0.5) continue;
+        if (overlapX > 36 && overlapY > 36) continue;
+
+        if (overlapX < overlapY) {
+          const pushX = body.center.x < ob.center.x ? -overlapX : overlapX;
+          body.position.x += pushX;
+          body.updateCenter();
+          playerSprite.x += pushX;
+          if ((pushX < 0 && body.velocity.x > 0) || (pushX > 0 && body.velocity.x < 0)) {
+            body.setVelocityX(0);
+          }
+        } else {
+          const pushY = body.center.y < ob.center.y ? -overlapY : overlapY;
+          body.position.y += pushY;
+          body.updateCenter();
+          playerSprite.y += pushY;
+          if ((pushY < 0 && body.velocity.y > 0) || (pushY > 0 && body.velocity.y < 0)) {
+            body.setVelocityY(0);
+          }
+        }
+      }
+    }
+  },
+
   bindWorldColliders(scene, target, world) {
     scene.physics.add.collider(target, world.solidsGroup);
     world.sunPlatforms.forEach((p) => scene.physics.add.collider(target, p));
@@ -59,10 +152,12 @@ export const PhysicsSystem = {
   setupAllCollisions(scene, playerSprite, world, callbacks) {
     this.bindWorldColliders(scene, playerSprite, world);
 
-    // Falling blocks trigger on top touch
+    // Falling blocks trigger when stepped on along the current gravity direction
     world.fallingBlocks.forEach((fb) => {
       scene.physics.add.collider(playerSprite, fb, () => {
-        if (fb._state === "idle" && playerSprite.body.touching.down && fb.body.touching.up) {
+        const dir = playerSprite._gravityDir || "down";
+        const opp = oppositeDir(dir);
+        if (fb._state === "idle" && playerSprite.body.touching[dir] && fb.body.touching[opp]) {
           callbacks.onStepFallingBlock(fb);
         }
       });
@@ -84,6 +179,13 @@ export const PhysicsSystem = {
       scene.physics.add.overlap(playerSprite, saw, () => callbacks.onHazardHit());
     });
 
+    // Gravity switch objects
+    (world.gravitySwitches || []).forEach((sw) => {
+      scene.physics.add.overlap(playerSprite, sw, () => {
+        if (callbacks.onGravitySwitch) callbacks.onGravitySwitch(sw);
+      });
+    });
+
     // Checkpoints, Crystals, Portal
     world.checkpoints.forEach((cp) => {
       scene.physics.add.overlap(playerSprite, cp, () => callbacks.onCheckpoint(cp));
@@ -95,9 +197,9 @@ export const PhysicsSystem = {
   },
 
   /**
-   * Keeps rider vertically snapped to a descending moving platform so coyote/ground detection stays stable.
+   * Keeps rider snapped to a moving platform in any of the 4 gravity orientations.
    */
-  stabilizeMovingPlatformRider(sprite, dt) {
+  stabilizeMovingPlatformRider(sprite, dt, gravDir = "down") {
     if (!sprite || !sprite.body) return false;
     const plat = sprite._standingPlatform;
     if (!plat || !plat.body || !plat.body.enable) {
@@ -106,28 +208,48 @@ export const PhysicsSystem = {
       return false;
     }
 
-    const horizOverlap =
-      sprite.body.right > plat.body.left + 2 && sprite.body.left < plat.body.right - 2;
+    const def = GRAVITY_DEFS[gravDir] || GRAVITY_DEFS.down;
+    const opp = oppositeDir(gravDir);
+    const vAlongG = sprite.body.velocity.x * def.gx + sprite.body.velocity.y * def.gy;
 
-    if (!horizOverlap || sprite.body.velocity.y < -20) {
+    const tangentOverlap =
+      gravDir === "down" || gravDir === "up"
+        ? sprite.body.right > plat.body.left + 2 && sprite.body.left < plat.body.right - 2
+        : sprite.body.bottom > plat.body.top + 2 && sprite.body.top < plat.body.bottom - 2;
+
+    if (!tangentOverlap || vAlongG < -20) {
       sprite._standingPlatform = null;
       sprite._platformStickTimer = 0;
       return false;
     }
 
-    if (sprite.body.touching.down && plat.body.touching.up) {
+    if (sprite.body.touching[gravDir] && plat.body.touching[opp]) {
       sprite._platformStickTimer = 0.08;
       return true;
     }
 
     if (sprite._platformStickTimer > 0) {
       sprite._platformStickTimer = Math.max(0, sprite._platformStickTimer - dt);
-      const gapY = plat.body.top - sprite.body.bottom;
-      if (gapY >= -2 && gapY <= 8 && sprite.body.velocity.y >= 0) {
-        sprite.body.position.y += gapY;
-        sprite.body.updateCenter();
-        sprite.y += gapY;
-        sprite.body.velocity.y = Math.max(0, plat.body.velocity.y);
+      let gap = 999;
+      if (gravDir === "down") gap = plat.body.top - sprite.body.bottom;
+      else if (gravDir === "up") gap = sprite.body.top - plat.body.bottom;
+      else if (gravDir === "left") gap = sprite.body.left - plat.body.right;
+      else if (gravDir === "right") gap = plat.body.left - sprite.body.right;
+
+      if (gap >= -2 && gap <= 8 && vAlongG >= 0) {
+        if (def.gx !== 0) {
+          const shift = def.gx * gap;
+          sprite.body.position.x += shift;
+          sprite.body.updateCenter();
+          sprite.x += shift;
+          sprite.body.velocity.x = Math.max(0, plat.body.velocity.x * def.gx) * def.gx;
+        } else {
+          const shift = def.gy * gap;
+          sprite.body.position.y += shift;
+          sprite.body.updateCenter();
+          sprite.y += shift;
+          sprite.body.velocity.y = Math.max(0, plat.body.velocity.y * def.gy) * def.gy;
+        }
         return true;
       }
     }
@@ -137,50 +259,69 @@ export const PhysicsSystem = {
   },
 
   /**
-   * Head-bonk corner correction: if only the outer <= 8px of the player clips a ceiling corner
-   * while jumping upward, gently nudge horizontally around the edge and preserve upward momentum.
+   * 4-direction head-bonk corner correction: nudges around small ledge clips along the tangent axis
+   * when jumping against the active gravity vector.
    */
-  tryHeadCornerCorrection(playerSprite, world, upwardVy) {
+  tryHeadCornerCorrection(playerSprite, world, prevVAlongG, gravDir = "down") {
     const body = playerSprite.body;
-    if (!body || !(body.blocked.up || body.touching.up) || upwardVy >= -60) return false;
+    const ceilFace = oppositeDir(gravDir);
+    if (!body || !this.isTouchingFace(body, ceilFace) || prevVAlongG >= -60) return false;
 
-    const obstacles = [];
-    world.solidsGroup.children.iterate((s) => s && s.body && s.body.enable && obstacles.push(s.body));
-    world.sunPlatforms.forEach((p) => p.body && p.body.enable && obstacles.push(p.body));
-    world.moonPlatforms.forEach((p) => p.body && p.body.enable && obstacles.push(p.body));
-    world.doors.forEach((d) => d.body && d.body.enable && obstacles.push(d.body));
-
+    const obstacles = getCollectEnabledObstacles(world);
     const maxNudge = PLAYER_CONFIG.CORNER_CORRECTION_PX;
-    for (const ob of obstacles) {
-      const verticalNear = Math.abs(body.top - ob.bottom) <= 6;
-      if (!verticalNear) continue;
 
-      const leftClip = ob.right - body.left;
-      const rightClip = body.right - ob.left;
-
-      if (leftClip > 0 && leftClip <= maxNudge) {
-        const nudge = leftClip + 1;
-        body.position.x += nudge;
-        body.updateCenter();
-        playerSprite.x += nudge;
-        body.setVelocityY(upwardVy);
-        return true;
+    if (gravDir === "down" || gravDir === "up") {
+      const targetY = gravDir === "down" ? body.top : body.bottom;
+      for (const ob of obstacles) {
+        const obEdge = gravDir === "down" ? ob.bottom : ob.top;
+        if (Math.abs(targetY - obEdge) > 6) continue;
+        const leftClip = ob.right - body.left;
+        const rightClip = body.right - ob.left;
+        if (leftClip > 0 && leftClip <= maxNudge) {
+          const nudge = leftClip + 1;
+          body.position.x += nudge;
+          body.updateCenter();
+          playerSprite.x += nudge;
+          body.setVelocityY(prevVAlongG * GRAVITY_DEFS[gravDir].gy);
+          return true;
+        }
+        if (rightClip > 0 && rightClip <= maxNudge) {
+          const nudge = rightClip + 1;
+          body.position.x -= nudge;
+          body.updateCenter();
+          playerSprite.x -= nudge;
+          body.setVelocityY(prevVAlongG * GRAVITY_DEFS[gravDir].gy);
+          return true;
+        }
       }
-      if (rightClip > 0 && rightClip <= maxNudge) {
-        const nudge = rightClip + 1;
-        body.position.x -= nudge;
-        body.updateCenter();
-        playerSprite.x -= nudge;
-        body.setVelocityY(upwardVy);
-        return true;
+    } else {
+      const targetX = gravDir === "left" ? body.right : body.left;
+      for (const ob of obstacles) {
+        const obEdge = gravDir === "left" ? ob.left : ob.right;
+        if (Math.abs(targetX - obEdge) > 6) continue;
+        const topClip = ob.bottom - body.top;
+        const botClip = body.bottom - ob.top;
+        if (topClip > 0 && topClip <= maxNudge) {
+          const nudge = topClip + 1;
+          body.position.y += nudge;
+          body.updateCenter();
+          playerSprite.y += nudge;
+          body.setVelocityX(prevVAlongG * GRAVITY_DEFS[gravDir].gx);
+          return true;
+        }
+        if (botClip > 0 && botClip <= maxNudge) {
+          const nudge = botClip + 1;
+          body.position.y -= nudge;
+          body.updateCenter();
+          playerSprite.y -= nudge;
+          body.setVelocityX(prevVAlongG * GRAVITY_DEFS[gravDir].gx);
+          return true;
+        }
       }
     }
     return false;
   },
 
-  /**
-   * Prevents the player from getting trapped inside a Sun/Moon platform when it materializes.
-   */
   resolvePlatformOverlap(playerSprite, platforms) {
     const body = playerSprite && playerSprite.body;
     if (!body) return;
@@ -208,9 +349,6 @@ export const PhysicsSystem = {
     }
   },
 
-  /**
-   * Shared patrol movement used by both moving platforms and patrolling saw traps.
-   */
   movePatrolBody(sprite, cfg, stopAtTurnaround = false, speedScale = 1) {
     const tx = cfg.goingToEnd ? cfg.toX : cfg.startX;
     const ty = cfg.goingToEnd ? cfg.toY : cfg.startY;

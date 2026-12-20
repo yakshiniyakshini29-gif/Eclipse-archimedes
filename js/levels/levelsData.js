@@ -208,6 +208,10 @@ export const LEVELS = [
       { id: "p4_2", x: 1120, y: 208, ceiling: true },
       { id: "p4_3", x: 1880, y: 592, ceiling: false },
     ],
+    gravitySwitches: [
+      { id: "gs4_up", x: 1030, y: 556, dir: "up" },
+      { id: "gs4_down", x: 1250, y: 230, dir: "down" },
+    ],
     doors: [
       { id: "d4_1", x: 760, y: 480, h: 120, type: "mech", linkId: "p4_1" },
       { id: "d4_2", x: 1360, y: 480, h: 120, type: "mech", linkId: "p4_2" },
@@ -409,6 +413,10 @@ export const LEVELS = [
     plates: [
       { id: "p7_ceil", x: 1480, y: 228, ceiling: true },
     ],
+    gravitySwitches: [
+      { id: "gs7_left", x: 1400, y: 516, dir: "left" },
+      { id: "gs7_down", x: 1640, y: 516, dir: "down" },
+    ],
     doors: [
       { id: "d7_mech", x: 1720, y: 440, h: 120, type: "mech", linkId: "p7_ceil" },
       { id: "d7_sun", x: 1860, y: 440, h: 120, type: "sun" },
@@ -466,6 +474,10 @@ export const LEVELS = [
     plates: [
       { id: "p8_upper", x: 960, y: 352, ceiling: false },
       { id: "p8_lower", x: 1860, y: 632, ceiling: false },
+    ],
+    gravitySwitches: [
+      { id: "gs8_right", x: 1600, y: 596, dir: "right" },
+      { id: "gs8_down", x: 1710, y: 596, dir: "down" },
     ],
     gravityBlocks: [
       { x: 1460, y: 600 },
@@ -545,6 +557,9 @@ export const LEVELS = [
     altars: [
       { id: "altar9_1", x: 1160, y: 552 },
       { id: "altar9_2", x: 2520, y: 532 },
+    ],
+    gravitySwitches: [
+      { id: "gs9_cycle", x: 2450, y: 516, dir: "cycle" },
     ],
     doors: [
       { id: "d9_ec1", x: 1280, y: 460, h: 120, type: "eclipse", linkId: "altar9_1" },
@@ -635,6 +650,11 @@ export const LEVELS = [
     ],
     altars: [
       { id: "altar10_final", x: 2920, y: 512 },
+    ],
+    gravitySwitches: [
+      { id: "gs10_up", x: 1690, y: 536, dir: "up" },
+      { id: "gs10_left", x: 1960, y: 496, dir: "left" },
+      { id: "gs10_down", x: 2800, y: 496, dir: "down" },
     ],
     doors: [
       { id: "d10_1", x: 2000, y: 460, h: 120, type: "mech", linkId: "p10_ceil" },

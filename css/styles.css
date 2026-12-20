@@ -977,6 +977,35 @@ button:active {
 .mode-badge.moon { background: rgba(159, 215, 255, 0.22); color: var(--silver); border: 1px solid var(--silver); }
 .mode-badge.eclipse { background: rgba(200, 135, 255, 0.28); color: #f2d4ff; border: 1px solid var(--eclipse); }
 
+.gravity-badge {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  letter-spacing: 0.6px;
+  background: rgba(245, 195, 81, 0.16);
+  color: var(--gold-bright);
+  border: 1px solid rgba(245, 195, 81, 0.48);
+}
+
+.gravity-badge.up {
+  background: rgba(122, 233, 255, 0.22);
+  color: #a6ecff;
+  border-color: #7ae9ff;
+}
+
+.gravity-badge.left {
+  background: rgba(200, 135, 255, 0.22);
+  color: #e8c7ff;
+  border-color: #c887ff;
+}
+
+.gravity-badge.right {
+  background: rgba(109, 255, 184, 0.2);
+  color: #a8ffda;
+  border-color: #6dffb8;
+}
+
 .energy-bar-bg {
   width: 96px;
   height: 8px;

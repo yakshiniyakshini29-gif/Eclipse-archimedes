@@ -634,5 +634,42 @@ export const TextureFactory = {
       ctx.fillRect(0, 0, 16, 16);
       registerCanvas(scene, TEXTURE_KEYS.PARTICLE_GLOW, c);
     }
+
+    // 20. Gravity Switch Obelisk (44x44)
+    if (!scene.textures.exists(TEXTURE_KEYS.GRAVITY_SWITCH)) {
+      const [c, ctx] = makeCanvas(44, 44, TEXTURE_KEYS.GRAVITY_SWITCH);
+      ctx.translate(22, 22);
+
+      // Outer bronze-cyan ring
+      ctx.fillStyle = "rgba(18, 28, 56, 0.9)";
+      ctx.beginPath();
+      ctx.arc(0, 0, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#7ae9ff";
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+
+      // Inner gold astrolabe ring
+      ctx.strokeStyle = "#f5c351";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(0, 0, 12, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Directional arrow pointing down by default (rotated per switch dir)
+      ctx.fillStyle = "#e8fbff";
+      ctx.beginPath();
+      ctx.moveTo(0, 11);
+      ctx.lineTo(-7, 1);
+      ctx.lineTo(-3, 1);
+      ctx.lineTo(-3, -10);
+      ctx.lineTo(3, -10);
+      ctx.lineTo(3, 1);
+      ctx.lineTo(7, 1);
+      ctx.closePath();
+      ctx.fill();
+
+      registerCanvas(scene, TEXTURE_KEYS.GRAVITY_SWITCH, c);
+    }
   },
 };

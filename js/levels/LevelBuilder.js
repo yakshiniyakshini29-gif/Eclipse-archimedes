@@ -2,7 +2,7 @@
  * Level Geometry, Background & Entity Builder for GameScene.
  * Constructs all temple solids, celestial platforms, blocks, switches, hazards, pickups, and portal.
  */
-import { TEXTURE_KEYS, THEME_PALETTES } from "../config/constants.js";
+import { GRAVITY_DEFS, TEXTURE_KEYS, THEME_PALETTES } from "../config/constants.js";
 import { EnemyHazards } from "../entities/Enemies.js";
 
 export const LevelBuilder = {
@@ -48,7 +48,25 @@ export const LevelBuilder = {
       .setScrollFactor(0)
       .setDepth(25);
 
-    return { celestialDisc, celestialRing, gears, modeTintOverlay };
+    // Ambient directional gravity stream particles (screen-space)
+    const gravityStreams = [];
+    for (let i = 0; i < 16; i++) {
+      const st = scene.add
+        .rectangle(
+          Phaser.Math.Between(0, 1400),
+          Phaser.Math.Between(0, 900),
+          3,
+          18,
+          0xf5c351,
+          0.16
+        )
+        .setScrollFactor(0)
+        .setDepth(-4);
+      st._speed = Phaser.Math.FloatBetween(110, 210);
+      gravityStreams.push(st);
+    }
+
+    return { celestialDisc, celestialRing, gears, modeTintOverlay, gravityStreams };
   },
 
   buildWorld(scene, levelData, signalStates) {
@@ -64,6 +82,7 @@ export const LevelBuilder = {
       levers: [],
       plates: [],
       altars: [],
+      gravitySwitches: [],
       spikesGroup: scene.physics.add.staticGroup(),
       saws: [],
       checkpoints: [],
@@ -173,6 +192,22 @@ export const LevelBuilder = {
       world.altars.push(sp);
     });
 
+    // 10b. Gravity Switch Objects (down / up / left / right / cycle)
+    (levelData.gravitySwitches || []).forEach((gs) => {
+      const dir = gs.dir || "cycle";
+      const def = GRAVITY_DEFS[dir] || GRAVITY_DEFS.down;
+      const sp = scene.physics.add.sprite(gs.x, gs.y, TEXTURE_KEYS.GRAVITY_SWITCH).setDepth(4);
+      sp.body.setAllowGravity(false);
+      sp.body.setImmovable(true);
+      sp.body.setCircle(18, 4, 4);
+      sp.setAngle(dir === "cycle" ? 45 : def.angle);
+      sp.setTint(dir === "cycle" ? 0xffe58f : def.streamColor);
+      sp._id = gs.id;
+      sp._dir = dir;
+      sp._baseY = gs.y;
+      sp._cooldownUntil = 0;
+      world.gravitySwitches.push(sp);
+    });
     // 11. Doors
     (levelData.doors || []).forEach((d) => {
       const key =

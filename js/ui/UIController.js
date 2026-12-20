@@ -544,17 +544,23 @@ class UIController {
       }
     }
 
+    const gravDir = state.gravityDir || "down";
+    const arrows = { down: "&#8595;", up: "&#8593;", left: "&#8592;", right: "&#8594;" };
+    const gravBadge = this._el("hud-gravity-badge");
+    if (gravBadge) {
+      gravBadge.className = `gravity-badge ${gravDir}`;
+      gravBadge.innerHTML = `${arrows[gravDir] || "&#8595;"} ${gravDir.toUpperCase()}`;
+    }
+
     const gravBtn = this._el("touch-gravity");
     const gravIcon = this._el("touch-gravity-icon");
     const gravLabel = this._el("touch-gravity-label");
-    const gravDir = state.gravityDir || "down";
     if (gravBtn) {
       gravBtn.classList.toggle("grav-up", gravDir === "up");
       gravBtn.classList.toggle("grav-left", gravDir === "left");
       gravBtn.classList.toggle("grav-right", gravDir === "right");
     }
     if (gravIcon) {
-      const arrows = { down: "&#8595;", up: "&#8593;", left: "&#8592;", right: "&#8594;" };
       gravIcon.innerHTML = arrows[gravDir] || "&#8595;";
     }
     if (gravLabel) {

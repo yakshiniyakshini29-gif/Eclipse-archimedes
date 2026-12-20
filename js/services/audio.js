@@ -239,6 +239,18 @@ class SoundEngine {
   playClick() {
     this._tone(620, 780, 0.06, "sine", 0.2);
   }
+
+  playGravityShift(dir) {
+    if (dir === "up") {
+      this._tone(260, 660, 0.24, "sine", 0.3, 0);
+      this._tone(440, 880, 0.22, "triangle", 0.22, 0.04);
+    } else if (dir === "left" || dir === "right") {
+      this._tone(330, 523.25, 0.2, "triangle", 0.28, 0);
+      this._tone(493.88, 659.25, 0.2, "sine", 0.2, 0.04);
+    } else {
+      this._tone(587.33, 293.66, 0.22, "triangle", 0.28, 0);
+    }
+  }
 }
 
 export const AudioEngine = new SoundEngine();
