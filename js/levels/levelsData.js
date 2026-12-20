@@ -315,7 +315,8 @@ export const LEVELS = [
       { x: 1100, y: 498, count: 1, toX: 1340, toY: 498, speed: 95 },
     ],
     saws: [
-      { x: 700, y: 450, toX: 860, toY: 450, speed: 130 },
+      { x: 700, y: 450, toX: 860, toY: 450, speed: 130, rotSpeed: 10 },
+      { x: 1620, y: 400, orbitRadius: 72, orbitSpeed: 2.0, rotSpeed: -11, size: "small" },
     ],
     checkpoints: [
       { x: 1140, y: 492 },
@@ -376,10 +377,10 @@ export const LEVELS = [
       { x: 1200, y: 380, w: 120, invisible: false },
     ],
     saws: [
-      { x: 840, y: 520, toX: 1000, toY: 520, speed: 140 },
-      { x: 1220, y: 450, toX: 1220, toY: 560, speed: 120 },
-      { x: 1520, y: 480, toX: 1680, toY: 480, speed: 155 },
-      { x: 1960, y: 420, toX: 1960, toY: 560, speed: 135 },
+      { x: 840, y: 520, toX: 1000, toY: 520, speed: 140, rotSpeed: 9 },
+      { x: 1220, y: 450, toX: 1220, toY: 560, speed: 120, rotSpeed: -7.5 },
+      { x: 1520, y: 480, toX: 1680, toY: 480, speed: 155, rotSpeed: 12, size: "large" },
+      { x: 1960, y: 420, toX: 1960, toY: 560, speed: 135, rotSpeed: -9.5 },
     ],
     spikes: [
       { x: 2300, y: 518, count: 3 },
@@ -568,7 +569,8 @@ export const LEVELS = [
       { x: 1240, y: 618, count: 3 },
     ],
     saws: [
-      { x: 1740, y: 380, toX: 1960, toY: 380, speed: 130 },
+      { x: 1740, y: 380, toX: 1960, toY: 380, speed: 130, rotSpeed: 8.5, size: "large" },
+      { x: 2350, y: 420, orbitRadius: 68, orbitSpeed: -2.1, rotSpeed: 11 },
     ],
     checkpoints: [
       { x: 1160, y: 612 },

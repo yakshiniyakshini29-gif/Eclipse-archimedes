@@ -152,17 +152,52 @@ export const EnemyHazards = {
   },
 
   createSawTrap(scene, cfg) {
-    const saw = scene.physics.add.sprite(cfg.x, cfg.y, TEXTURE_KEYS.SAW_TRAP).setDepth(8);
-    saw.body.setCircle(18, 4, 4);
+    const isLarge = cfg.size === "large";
+    const tex = isLarge ? TEXTURE_KEYS.BLADE_LARGE : TEXTURE_KEYS.SAW_TRAP;
+    const isOrbit = (cfg.orbitRadius || 0) > 0;
+    const startAngle = cfg.orbitStartAngle || 0;
+    const radius = cfg.orbitRadius || 0;
+
+    const initX = isOrbit ? cfg.x + Math.cos(startAngle) * radius : cfg.x;
+    const initY = isOrbit ? cfg.y + Math.sin(startAngle) * radius : cfg.y;
+
+    const saw = scene.physics.add.sprite(initX, initY, tex).setDepth(8);
+    if (isLarge) {
+      saw.body.setCircle(27, 5, 5);
+    } else {
+      saw.body.setCircle(18, 4, 4);
+    }
     saw.body.setAllowGravity(false);
     saw.body.setImmovable(true);
+
+    // Track rail / orbital ring visual
+    const trackGfx = scene.add.graphics().setDepth(2);
+    if (isOrbit) {
+      trackGfx.lineStyle(2, 0x8f7444, 0.45);
+      trackGfx.strokeCircle(cfg.x, cfg.y, radius);
+      trackGfx.fillStyle(0x4d556e, 0.9);
+      trackGfx.fillCircle(cfg.x, cfg.y, 7);
+    } else if (cfg.toX !== cfg.x || cfg.toY !== cfg.y) {
+      trackGfx.lineStyle(3, 0x2c334a, 0.85);
+      trackGfx.lineBetween(cfg.x, cfg.y, cfg.toX, cfg.toY);
+      trackGfx.lineStyle(1.4, 0xb8822e, 0.55);
+      trackGfx.lineBetween(cfg.x, cfg.y, cfg.toX, cfg.toY);
+    }
+
     saw._cfg = {
       startX: cfg.x,
       startY: cfg.y,
-      toX: cfg.toX,
-      toY: cfg.toY,
-      speed: cfg.speed || 130,
+      toX: cfg.toX !== undefined ? cfg.toX : cfg.x,
+      toY: cfg.toY !== undefined ? cfg.toY : cfg.y,
+      speed: cfg.speed !== undefined ? cfg.speed : 130,
+      rotSpeed: cfg.rotSpeed !== undefined ? cfg.rotSpeed : isLarge ? 6.0 : 8.0,
+      isOrbit,
+      orbitRadius: radius,
+      orbitSpeed: cfg.orbitSpeed || 1.8,
+      orbitAngle: startAngle,
       goingToEnd: true,
+      sparkTimer: 0,
+      trackGfx,
     };
     return saw;
   },
@@ -216,10 +251,30 @@ export const EnemyHazards = {
     });
   },
 
-  updateSaws(saws, dt, speedScale = 1) {
+  updateSaws(scene, saws, dt, speedScale = 1) {
     saws.forEach((saw) => {
-      saw.rotation += 7.5 * dt;
-      PhysicsSystem.movePatrolBody(saw, saw._cfg, false, speedScale);
+      if (!saw || !saw.scene) return;
+      const c = saw._cfg;
+      saw.rotation += c.rotSpeed * dt;
+
+      if (c.isOrbit) {
+        c.orbitAngle += c.orbitSpeed * dt;
+        const nx = c.startX + Math.cos(c.orbitAngle) * c.orbitRadius;
+        const ny = c.startY + Math.sin(c.orbitAngle) * c.orbitRadius;
+        saw.body.setVelocity(0, 0);
+        saw.setPosition(nx, ny);
+      } else if (c.speed > 0 && (c.toX !== c.startX || c.toY !== c.startY)) {
+        PhysicsSystem.movePatrolBody(saw, c, false, speedScale);
+      } else {
+        saw.body.setVelocity(0, 0);
+      }
+
+      // Subtle mechanical spark particles on fast blades
+      c.sparkTimer += dt;
+      if (Math.abs(c.rotSpeed) >= 8 && c.sparkTimer >= 0.28) {
+        c.sparkTimer = 0;
+        spawnBurst(scene, saw.x, saw.y, 0xffaa55, 2);
+      }
     });
   },
 };

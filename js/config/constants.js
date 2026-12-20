@@ -220,6 +220,7 @@ export const TEXTURE_KEYS = Object.freeze({
   GEAR_MEDIUM: "gear_medium",
   GEAR_SMALL: "gear_small",
   SAW_TRAP: "saw_trap",
+  BLADE_LARGE: "blade_large",
   SPIKES: "spikes",
   CRYSTAL: "crystal",
   CRYSTAL_GOLD: "crystal_gold",

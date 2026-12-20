@@ -189,7 +189,10 @@ export const PhysicsSystem = {
       });
     });
     world.saws.forEach((saw) => {
-      scene.physics.add.overlap(playerSprite, saw, () => callbacks.onHazardHit(false));
+      scene.physics.add.overlap(playerSprite, saw, () => {
+        if (callbacks.onBladeHit) callbacks.onBladeHit(saw);
+        else callbacks.onHazardHit(false);
+      });
     });
 
     // Gravity switch objects

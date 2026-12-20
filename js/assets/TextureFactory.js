@@ -593,6 +593,36 @@ export const TextureFactory = {
       registerCanvas(scene, TEXTURE_KEYS.SAW_TRAP, c);
     }
 
+    // 14b. Large Mechanical Rotating Blade (64x64)
+    if (!scene.textures.exists(TEXTURE_KEYS.BLADE_LARGE)) {
+      const [c, ctx] = makeCanvas(64, 64, TEXTURE_KEYS.BLADE_LARGE);
+      ctx.translate(32, 32);
+      ctx.fillStyle = "#dbe4f5";
+      for (let i = 0; i < 12; i++) {
+        ctx.save();
+        ctx.rotate((i * Math.PI) / 6);
+        ctx.beginPath();
+        ctx.moveTo(-4.5, -20);
+        ctx.lineTo(1, -31);
+        ctx.lineTo(5, -20);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.fillStyle = "#5c202b";
+      ctx.beginPath();
+      ctx.arc(0, 0, 19, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#f5c351";
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+      ctx.fillStyle = "#ff5c6c";
+      ctx.beginPath();
+      ctx.arc(0, 0, 7, 0, Math.PI * 2);
+      ctx.fill();
+      registerCanvas(scene, TEXTURE_KEYS.BLADE_LARGE, c);
+    }
+
     // 15. Spikes (40x22)
     if (!scene.textures.exists(TEXTURE_KEYS.SPIKES)) {
       const [c, ctx] = makeCanvas(40, 22, TEXTURE_KEYS.SPIKES);

@@ -269,6 +269,11 @@ class SoundEngine {
     this._tone(320, 140, 0.1, "triangle", 0.14, 0);
   }
 
+  playBladeHit() {
+    this._tone(340, 110, 0.16, "sawtooth", 0.3, 0);
+    this._tone(620, 210, 0.14, "square", 0.16, 0.03);
+  }
+
   playPuzzleSolved() {
     this._tone(440, 440, 0.14, "triangle", 0.3, 0);
     this._tone(554.37, 554.37, 0.14, "triangle", 0.3, 0.08);
