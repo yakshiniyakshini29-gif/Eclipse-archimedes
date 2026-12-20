@@ -5,6 +5,7 @@
 import { GRAVITY_DEFS, TEXTURE_KEYS, THEME_PALETTES } from "../config/constants.js";
 import { EnemyHazards } from "../entities/Enemies.js";
 import { GearPuzzleSystem } from "../puzzles/GearPuzzleSystem.js";
+import { MechanismSystem } from "../puzzles/MechanismSystem.js";
 
 export const LevelBuilder = {
   buildBackground(scene, levelData) {
@@ -102,6 +103,8 @@ export const LevelBuilder = {
       doors: [],
       levers: [],
       plates: [],
+      energySwitches: [],
+      multiMechanisms: [],
       altars: [],
       gravitySwitches: [],
       gearPuzzles: [],
@@ -201,9 +204,16 @@ export const LevelBuilder = {
       sp._id = pl.id;
       sp._ceiling = !!pl.ceiling;
       sp._active = false;
+      sp._glow = scene.add.circle(pl.x, pl.y, 16, 0xf5c351, 0.08).setDepth(2);
       signalStates[pl.id] = false;
       world.plates.push(sp);
     });
+
+    // 9b. Energy Switches
+    world.energySwitches = MechanismSystem.buildEnergySwitches(scene, levelData.energySwitches, signalStates);
+
+    // 9c. Multi-Switch Mechanisms
+    world.multiMechanisms = MechanismSystem.buildMultiMechanisms(scene, levelData.multiMechanisms, signalStates);
 
     // 10. Eclipse Altars
     (levelData.altars || []).forEach((al) => {
@@ -240,7 +250,11 @@ export const LevelBuilder = {
           ? TEXTURE_KEYS.SUN_DOOR
           : d.type === "eclipse"
             ? TEXTURE_KEYS.ECLIPSE_DOOR
-            : TEXTURE_KEYS.MECH_DOOR;
+            : d.type === "locked" || d.locked
+              ? TEXTURE_KEYS.LOCKED_DOOR
+              : d.type === "timed" || (d.timedSec || 0) > 0
+                ? TEXTURE_KEYS.TIMED_DOOR
+                : TEXTURE_KEYS.MECH_DOOR;
       const h = d.h || 120;
       const door = scene.physics.add.sprite(d.x + 16, d.y + h / 2, key).setDepth(6);
       door.setDisplaySize(32, h);
@@ -253,6 +267,7 @@ export const LevelBuilder = {
       door._isOpen = false;
       world.doors.push(door);
     });
+    MechanismSystem.decorateDoors(scene, world.doors);
 
     // 12. Spikes & 13. Moving Saw-Gear Traps
     (levelData.spikes || []).forEach((sp) => EnemyHazards.createSpikeStrip(world.spikesGroup, sp));

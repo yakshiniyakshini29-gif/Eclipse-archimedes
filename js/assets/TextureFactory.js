@@ -252,6 +252,23 @@ function makeDoor(scene, key, c1, c2, badgeColor, symbol) {
     ctx.beginPath();
     ctx.arc(16, 60, 4.5, 0, Math.PI * 2);
     ctx.fill();
+  } else if (symbol === "locked") {
+    ctx.fillStyle = "#2b0d14";
+    ctx.beginPath();
+    ctx.arc(16, 58, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillRect(14.5, 59, 3, 6);
+  } else if (symbol === "timed") {
+    ctx.fillStyle = "#0e2230";
+    ctx.beginPath();
+    ctx.moveTo(11, 55);
+    ctx.lineTo(21, 55);
+    ctx.lineTo(16, 60);
+    ctx.lineTo(21, 65);
+    ctx.lineTo(11, 65);
+    ctx.lineTo(16, 60);
+    ctx.closePath();
+    ctx.fill();
   }
   registerCanvas(scene, key, c);
 }
@@ -418,6 +435,8 @@ export const TextureFactory = {
     makeDoor(scene, TEXTURE_KEYS.MECH_DOOR, "#4a3828", "#8f6e48", "#f5c351", "sun");
     makeDoor(scene, TEXTURE_KEYS.SUN_DOOR, "#8a4d0c", "#f5c351", "#fff0a8", "sun");
     makeDoor(scene, TEXTURE_KEYS.ECLIPSE_DOOR, "#381c5c", "#9855e8", "#ffe48f", "eclipse");
+    makeDoor(scene, TEXTURE_KEYS.LOCKED_DOOR, "#4f1d28", "#9e3848", "#ffd479", "locked");
+    makeDoor(scene, TEXTURE_KEYS.TIMED_DOOR, "#183e54", "#378ab0", "#9ef3ff", "timed");
 
     // 7. Pushable Brass-Stone Crate (40x40)
     if (!scene.textures.exists(TEXTURE_KEYS.PUSH_BLOCK)) {
@@ -490,6 +509,38 @@ export const TextureFactory = {
     // 11. Pressure Plates
     makePlate(scene, TEXTURE_KEYS.PLATE_UP, false);
     makePlate(scene, TEXTURE_KEYS.PLATE_DOWN, true);
+
+    // 11b. Energy Switches (36x52)
+    function makeEnergySwitch(key, active) {
+      const [c, ctx] = makeCanvas(36, 52, key);
+      // Stone-bronze pedestal
+      ctx.fillStyle = "#323a56";
+      ctx.fillRect(8, 30, 20, 22);
+      ctx.fillStyle = "#d99b38";
+      ctx.fillRect(5, 27, 26, 5);
+      // Crystal prism housing
+      ctx.strokeStyle = active ? "#9ef3ff" : "#6c7699";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(10, 8, 16, 18);
+      if (active) {
+        const g = ctx.createRadialGradient(18, 17, 1, 18, 17, 11);
+        g.addColorStop(0, "#ffffff");
+        g.addColorStop(0.45, "#72f2ff");
+        g.addColorStop(1, "rgba(114, 242, 255, 0)");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(18, 17, 11, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = "#232942";
+        ctx.beginPath();
+        ctx.arc(18, 17, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      registerCanvas(scene, key, c);
+    }
+    makeEnergySwitch(TEXTURE_KEYS.ENERGY_SWITCH_OFF, false);
+    makeEnergySwitch(TEXTURE_KEYS.ENERGY_SWITCH_ON, true);
 
     // 12. Eclipse Altar (48x56)
     if (!scene.textures.exists(TEXTURE_KEYS.ECLIPSE_ALTAR)) {

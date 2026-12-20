@@ -7,6 +7,7 @@
 import { ANIM_KEYS, GRAVITY_DEFS, PHYSICS_CONFIG, PLAYER_CONFIG, TEXTURE_KEYS } from "../config/constants.js";
 import { PhysicsSystem } from "../physics/PhysicsSystem.js";
 import { GearPuzzleSystem } from "../puzzles/GearPuzzleSystem.js";
+import { MechanismSystem } from "../puzzles/MechanismSystem.js";
 import { AudioEngine } from "../services/audio.js";
 import { spawnBurst } from "../utils/fx.js";
 
@@ -378,7 +379,8 @@ export class PlayerController {
     altars,
     gravitySwitches,
     gearPuzzles,
-    { eclipseActive, signalStates, onToast, onTriggerGravitySwitch }
+    energySwitches,
+    { sunActive, moonActive, eclipseActive, signalStates, onToast, onTriggerGravitySwitch }
   ) {
     if (this.isDead) return false;
     this.interactTimer = PLAYER_CONFIG.INTERACT_ANIM_SEC;
@@ -389,10 +391,21 @@ export class PlayerController {
         lv._active = !lv._active;
         signalStates[lv._id] = lv._active;
         lv.setTexture(lv._active ? TEXTURE_KEYS.LEVER_ON : TEXTURE_KEYS.LEVER_OFF);
-        AudioEngine.playDoor();
-        spawnBurst(this.scene, lv.x, lv.y - 10, 0x6dffb8, 10);
+        AudioEngine.playLeverToggle(lv._active);
+        spawnBurst(this.scene, lv.x, lv.y - 10, lv._active ? 0x6dffb8 : 0xff7b89, 12);
         return true;
       }
+    }
+
+    if (
+      MechanismSystem.tryInteractEnergySwitches(this.scene, energySwitches, this.sprite.x, this.sprite.y, signalStates, {
+        sunActive,
+        moonActive,
+        eclipseActive,
+        onToast,
+      })
+    ) {
+      return true;
     }
 
     if (GearPuzzleSystem.tryInteractNearest(this.scene, gearPuzzles, this.sprite.x, this.sprite.y, signalStates, onToast)) {
@@ -427,7 +440,7 @@ export class PlayerController {
     return false;
   }
 
-  updateInteractHint(levers, altars, gravitySwitches, gearPuzzles, eclipseActive) {
+  updateInteractHint(levers, altars, gravitySwitches, gearPuzzles, energySwitches, modeCtx) {
     if (this.isDead) {
       this.interactHint.setVisible(false);
       return;
@@ -436,9 +449,13 @@ export class PlayerController {
     let near = null;
     for (const lv of levers) {
       if (Phaser.Math.Distance.Between(this.sprite.x, this.sprite.y, lv.x, lv.y) < PLAYER_CONFIG.LEVER_INTERACT_RANGE) {
-        near = { x: lv.x, y: lv.y - 34, label: "PULL LEVER" };
+        near = { x: lv.x, y: lv.y - 34, label: lv._active ? "RESET LEVER" : "PULL LEVER" };
         break;
       }
+    }
+
+    if (!near) {
+      near = MechanismSystem.getHintForEnergySwitch(energySwitches, this.sprite.x, this.sprite.y, modeCtx);
     }
 
     if (!near) {
@@ -464,7 +481,7 @@ export class PlayerController {
           near = {
             x: al.x,
             y: al.y - 44,
-            label: eclipseActive ? "AWAKEN ALTAR" : "NEED ECLIPSE",
+            label: modeCtx.eclipseActive ? "AWAKEN ALTAR" : "NEED ECLIPSE",
           };
           break;
         }

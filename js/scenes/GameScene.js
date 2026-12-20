@@ -21,6 +21,7 @@ import { LevelBuilder } from "../levels/LevelBuilder.js";
 import { LevelManager } from "../levels/LevelManager.js";
 import { PhysicsSystem } from "../physics/PhysicsSystem.js";
 import { GearPuzzleSystem } from "../puzzles/GearPuzzleSystem.js";
+import { MechanismSystem } from "../puzzles/MechanismSystem.js";
 import { AudioEngine } from "../services/audio.js";
 import { GameStorage } from "../services/storage.js";
 import { InputManager } from "../ui/InputManager.js";
@@ -80,6 +81,8 @@ export class GameScene extends Phaser.Scene {
       PhysicsSystem.setupAllCollisions(this, this.playerController.sprite, this.world, {
         onStepFallingBlock: (fb) => EnemyHazards.triggerFallingBlock(this, fb),
         onHazardHit: () => this._damagePlayer(false),
+        onTouchLockedDoor: (door) =>
+          MechanismSystem.onPlayerTouchLockedDoor(this, door, this.world, this.signalStates),
         onGravitySwitch: (sw) => this._onGravitySwitch(sw, false),
         onCheckpoint: (cp) => this._activateCheckpoint(cp),
         onCollectCrystal: (cr) => this._collectCrystal(cr),
@@ -177,7 +180,10 @@ export class GameScene extends Phaser.Scene {
       this.world.altars,
       this.world.gravitySwitches,
       this.world.gearPuzzles,
+      this.world.energySwitches,
       {
+        sunActive: this.isSunActive(),
+        moonActive: this.isMoonActive(),
         eclipseActive: this.eclipseActive,
         signalStates: this.signalStates,
         onToast: (msg, ms) => GameUI.showToast(msg, ms),
@@ -549,16 +555,18 @@ export class GameScene extends Phaser.Scene {
     this.world.pushBlocks.children.iterate((b) => b && dynamicBodies.push(b));
     this.world.gravityBlocks.children.iterate((g) => g && dynamicBodies.push(g));
 
-    PhysicsSystem.evaluatePressurePlates(this.world.plates, dynamicBodies, this.signalStates);
+    PhysicsSystem.evaluatePressurePlates(this, this.world.plates, dynamicBodies, this.signalStates);
+    MechanismSystem.evaluateMultiMechanisms(this, this.world.multiMechanisms, this.world, this.signalStates);
 
     const modeState = {
       sunActive: this.isSunActive(),
       moonActive: this.isMoonActive(),
       eclipseActive: this.eclipseActive,
       timeScale: worldScale,
+      signalStates: this.signalStates,
       isSignalActive: (id) => this.isSignalActive(id),
     };
-    PhysicsSystem.updateDoors(this, this.world.doors, modeState);
+    MechanismSystem.updateDoors(this, this.world.doors, this.world, worldDt, modeState);
     PhysicsSystem.updateMovingPlatforms(this.world.movingPlatforms, modeState);
     EnemyHazards.updateFallingBlocks(this.world.fallingBlocks, worldDt, worldScale);
     EnemyHazards.updateSaws(this.world.saws, worldDt, worldScale);
@@ -610,7 +618,12 @@ export class GameScene extends Phaser.Scene {
       this.world.altars,
       this.world.gravitySwitches,
       this.world.gearPuzzles,
-      this.eclipseActive
+      this.world.energySwitches,
+      {
+        sunActive: this.isSunActive(),
+        moonActive: this.isMoonActive(),
+        eclipseActive: this.eclipseActive,
+      }
     );
 
     (this.levelData.tutorial || []).forEach((tut, idx) => {

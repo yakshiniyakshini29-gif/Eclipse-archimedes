@@ -206,6 +206,45 @@ class SoundEngine {
     this._tone(195, 160, 0.24, "square", 0.12, 0.05);
   }
 
+  playDoorOpen() {
+    this._tone(160, 290, 0.26, "triangle", 0.26, 0);
+    this._tone(320, 440, 0.22, "sine", 0.2, 0.06);
+  }
+
+  playDoorClose() {
+    this._tone(240, 110, 0.26, "sawtooth", 0.2, 0);
+    this._tone(160, 80, 0.22, "triangle", 0.16, 0.05);
+  }
+
+  playDoorLocked() {
+    this._tone(165, 120, 0.1, "square", 0.18, 0);
+    this._tone(130, 95, 0.12, "sawtooth", 0.18, 0.08);
+  }
+
+  playTimerTick(urgent = false) {
+    this._tone(urgent ? 980 : 740, urgent ? 880 : 660, 0.055, "sine", urgent ? 0.22 : 0.14);
+  }
+
+  playPressurePlate(pressed) {
+    if (pressed) {
+      this._tone(260, 390, 0.12, "triangle", 0.26, 0);
+      this._tone(520, 640, 0.08, "sine", 0.18, 0.04);
+    } else {
+      this._tone(340, 210, 0.12, "triangle", 0.2, 0);
+    }
+  }
+
+  playLeverToggle(active) {
+    this._tone(active ? 220 : 320, active ? 420 : 180, 0.15, "sawtooth", 0.18, 0);
+    this._tone(active ? 523.25 : 293.66, active ? 659.25 : 220, 0.14, "triangle", 0.2, 0.05);
+  }
+
+  playEnergySwitch(mode) {
+    const base = mode === "eclipse" ? 440 : mode === "moon" ? 392 : 493.88;
+    this._tone(base, base * 1.5, 0.18, "sine", 0.28, 0);
+    this._tone(base * 1.5, base * 2, 0.22, "triangle", 0.24, 0.06);
+  }
+
   playPuzzleSolved() {
     this._tone(440, 440, 0.14, "triangle", 0.3, 0);
     this._tone(554.37, 554.37, 0.14, "triangle", 0.3, 0.08);

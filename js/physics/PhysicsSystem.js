@@ -5,6 +5,7 @@
  */
 import { GRAVITY_DEFS, PHYSICS_CONFIG, PLAYER_CONFIG } from "../config/constants.js";
 import { AudioEngine } from "../services/audio.js";
+import { spawnBurst } from "../utils/fx.js";
 
 function oppositeDir(dir) {
   if (dir === "up") return "down";
@@ -139,18 +140,22 @@ export const PhysicsSystem = {
     }
   },
 
-  bindWorldColliders(scene, target, world) {
+  bindWorldColliders(scene, target, world, onDoorBump = null) {
     scene.physics.add.collider(target, world.solidsGroup);
     world.sunPlatforms.forEach((p) => scene.physics.add.collider(target, p));
     world.moonPlatforms.forEach((p) => scene.physics.add.collider(target, p));
     world.movingPlatforms.forEach((p) => {
       scene.physics.add.collider(target, p, carryRiderOnPlatform);
     });
-    world.doors.forEach((d) => scene.physics.add.collider(target, d));
+    world.doors.forEach((d) => {
+      scene.physics.add.collider(target, d, onDoorBump ? () => onDoorBump(d) : null);
+    });
   },
 
   setupAllCollisions(scene, playerSprite, world, callbacks) {
-    this.bindWorldColliders(scene, playerSprite, world);
+    this.bindWorldColliders(scene, playerSprite, world, (door) => {
+      if (callbacks.onTouchLockedDoor) callbacks.onTouchLockedDoor(door);
+    });
 
     // Falling blocks trigger when stepped on along the current gravity direction
     world.fallingBlocks.forEach((fb) => {
@@ -382,7 +387,7 @@ export const PhysicsSystem = {
     });
   },
 
-  evaluatePressurePlates(plates, dynamicBodies, signalStates) {
+  evaluatePressurePlates(scene, plates, dynamicBodies, signalStates) {
     plates.forEach((pl) => {
       const prev = pl._active;
       const px = pl.x;
@@ -401,7 +406,13 @@ export const PhysicsSystem = {
       signalStates[pl._id] = pressed;
       if (pressed !== prev) {
         pl.setTexture(pressed ? "plate_down" : "plate_up");
-        AudioEngine.playDoor();
+        if (pl._glow) {
+          pl._glow.setFillStyle(pressed ? 0x7ae9ff : 0xf5c351, pressed ? 0.35 : 0.08);
+        }
+        AudioEngine.playPressurePlate(pressed);
+        if (pressed && scene) {
+          spawnBurst(scene, pl.x, pl.y, 0x7ae9ff, 7);
+        }
       }
     });
   },

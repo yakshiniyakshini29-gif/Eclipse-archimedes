@@ -80,6 +80,7 @@ export const LEVELS = [
       { x: 960, y: 560, w: 200, h: 160 },
       { x: 1360, y: 360, w: 680, h: 40 },
       { x: 1840, y: 80, w: 40, h: 160 },
+      { x: 1960, y: 80, w: 40, h: 160 },
       { x: 2040, y: 440, w: 360, h: 280 },
       { x: 0, y: 0, w: 40, h: 600 },
       { x: 2360, y: 0, w: 40, h: 440 },
@@ -93,8 +94,12 @@ export const LEVELS = [
     movingPlatforms: [
       { x: 1220, y: 560, w: 110, toX: 1220, toY: 360, speed: 95, mode: "sun" },
     ],
+    energySwitches: [
+      { id: "es2_sun", x: 1760, y: 334, requireMode: "sun", timedReset: true },
+    ],
     doors: [
       { id: "d2_sun", x: 1840, y: 240, h: 120, type: "sun" },
+      { id: "d2_timed", x: 1960, y: 240, h: 120, type: "timed", timedSec: 6.5, linkId: "es2_sun" },
     ],
     spikes: [
       { x: 1620, y: 338, count: 2 },
@@ -208,6 +213,12 @@ export const LEVELS = [
       { id: "p4_2", x: 1120, y: 208, ceiling: true },
       { id: "p4_3", x: 1880, y: 592, ceiling: false },
     ],
+    energySwitches: [
+      { id: "es4_moon", x: 1945, y: 574, requireMode: "moon" },
+    ],
+    multiMechanisms: [
+      { id: "mm4_lab", x: 1950, y: 465, links: ["p4_3", "es4_moon"], mode: "all" },
+    ],
     gravitySwitches: [
       { id: "gs4_up", x: 1030, y: 556, dir: "up" },
       { id: "gs4_down", x: 1250, y: 230, dir: "down" },
@@ -215,7 +226,7 @@ export const LEVELS = [
     doors: [
       { id: "d4_1", x: 760, y: 480, h: 120, type: "mech", linkId: "p4_1" },
       { id: "d4_2", x: 1360, y: 480, h: 120, type: "mech", linkId: "p4_2" },
-      { id: "d4_3", x: 2000, y: 480, h: 120, type: "mech", linkId: "p4_3" },
+      { id: "d4_3", x: 2000, y: 480, h: 120, type: "locked", linkId: "mm4_lab" },
     ],
     moonPlatforms: [
       { x: 1410, y: 495, w: 110, invisible: false },
@@ -421,6 +432,7 @@ export const LEVELS = [
       { x: 1720, y: 220, w: 40, h: 220 },
       { x: 1860, y: 220, w: 40, h: 220 },
       { x: 2440, y: 520, w: 440, h: 200 },
+      { x: 2580, y: 160, w: 40, h: 240 },
       { x: 0, y: 0, w: 40, h: 600 },
       { x: 2840, y: 0, w: 40, h: 520 },
     ],
@@ -444,9 +456,13 @@ export const LEVELS = [
       { id: "gs7_left", x: 1400, y: 516, dir: "left" },
       { id: "gs7_down", x: 1640, y: 516, dir: "down" },
     ],
+    levers: [
+      { id: "l7_timed", x: 2500, y: 500 },
+    ],
     doors: [
       { id: "d7_mech", x: 1720, y: 440, h: 120, type: "mech", linkId: "p7_ceil" },
       { id: "d7_sun", x: 1860, y: 440, h: 120, type: "sun" },
+      { id: "d7_timed", x: 2580, y: 400, h: 120, type: "timed", timedSec: 5.5, linkId: "l7_timed" },
     ],
     saws: [
       { x: 2150, y: 370, toX: 2150, toY: 560, speed: 120 },
@@ -569,7 +585,7 @@ export const LEVELS = [
     name: "Eclipse Challenge",
     subtitle: "Unite Sun and Moon in cosmic balance",
     theme: "eclipse",
-    width: 3120,
+    width: 3220,
     height: 760,
     startMode: "sun",
     spawn: { x: 100, y: 580 },
@@ -579,10 +595,11 @@ export const LEVELS = [
       { x: 1040, y: 580, w: 360, h: 180 },
       { x: 1280, y: 220, w: 40, h: 240 },
       { x: 1400, y: 580, w: 320, h: 180 },
-      { x: 2360, y: 560, w: 760, h: 200 },
+      { x: 2360, y: 560, w: 860, h: 200 },
       { x: 2680, y: 200, w: 40, h: 240 },
+      { x: 2880, y: 200, w: 40, h: 240 },
       { x: 0, y: 0, w: 40, h: 640 },
-      { x: 3080, y: 0, w: 40, h: 560 },
+      { x: 3180, y: 0, w: 40, h: 560 },
     ],
     sunPlatforms: [
       { x: 450, y: 570, w: 120 },
@@ -600,12 +617,22 @@ export const LEVELS = [
       { id: "altar9_1", x: 1160, y: 552 },
       { id: "altar9_2", x: 2520, y: 532 },
     ],
+    levers: [
+      { id: "l9_sanctum", x: 2820, y: 540 },
+    ],
+    energySwitches: [
+      { id: "es9_eclipse", x: 2750, y: 534, requireMode: "eclipse" },
+    ],
+    multiMechanisms: [
+      { id: "mm9_sanctum", x: 2810, y: 420, links: ["es9_eclipse", "l9_sanctum"], mode: "all" },
+    ],
     gravitySwitches: [
       { id: "gs9_cycle", x: 2450, y: 516, dir: "cycle" },
     ],
     doors: [
       { id: "d9_ec1", x: 1280, y: 460, h: 120, type: "eclipse", linkId: "altar9_1" },
       { id: "d9_ec2", x: 2680, y: 440, h: 120, type: "eclipse", linkId: "altar9_2" },
+      { id: "d9_locked", x: 2880, y: 440, h: 120, type: "locked", linkId: "mm9_sanctum" },
     ],
     fallingBlocks: [
       { x: 1480, y: 470 },
@@ -627,7 +654,7 @@ export const LEVELS = [
       { x: 1600, y: 360 },
       { x: 2160, y: 360 },
     ],
-    portal: { x: 2920, y: 512 },
+    portal: { x: 3040, y: 512 },
     gearsBg: [
       { x: 700, y: 300, size: "large", dir: 1 },
       { x: 1300, y: 340, size: "large", dir: -1 },
