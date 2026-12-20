@@ -156,6 +156,33 @@ export const GEAR_SIZES = Object.freeze({
 
 export const GEAR_INTERACT_RANGE = 76;
 
+export const CRYSTAL_TYPES = Object.freeze({
+  blue: Object.freeze({
+    key: "blue",
+    label: "BLUE CRYSTAL",
+    texture: "crystal",
+    color: 0x7ae9ff,
+    eclipseBonus: 40,
+    timeBonus: 30,
+  }),
+  gold: Object.freeze({
+    key: "gold",
+    label: "RARE GOLD CRYSTAL",
+    texture: "crystal_gold",
+    color: 0xffe066,
+    eclipseBonus: 70,
+    timeBonus: 55,
+  }),
+  hidden: Object.freeze({
+    key: "hidden",
+    label: "HIDDEN CRYSTAL",
+    texture: "crystal_hidden",
+    color: 0xd89eff,
+    eclipseBonus: 55,
+    timeBonus: 45,
+  }),
+});
+
 export const DEFAULT_AUDIO_SETTINGS = Object.freeze({
   MUSIC_VOLUME: 0.7,
   SFX_VOLUME: 0.85,
@@ -195,6 +222,8 @@ export const TEXTURE_KEYS = Object.freeze({
   SAW_TRAP: "saw_trap",
   SPIKES: "spikes",
   CRYSTAL: "crystal",
+  CRYSTAL_GOLD: "crystal_gold",
+  CRYSTAL_HIDDEN: "crystal_hidden",
   CHECKPOINT_OFF: "checkpoint_off",
   CHECKPOINT_ON: "checkpoint_on",
   PORTAL: "portal",

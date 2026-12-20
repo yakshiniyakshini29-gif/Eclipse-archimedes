@@ -46,9 +46,9 @@ export const LEVELS = [
       { x: 1090, y: 532 },
     ],
     crystals: [
-      { x: 420, y: 470 },
-      { x: 960, y: 470 },
-      { x: 1440, y: 325 },
+      { x: 420, y: 470, type: "blue" },
+      { x: 960, y: 470, type: "hidden" },
+      { x: 1440, y: 325, type: "gold" },
     ],
     portal: { x: 1960, y: 512 },
     gearsBg: [
@@ -108,9 +108,9 @@ export const LEVELS = [
       { x: 1420, y: 332 },
     ],
     crystals: [
-      { x: 680, y: 430 },
-      { x: 1600, y: 180 },
-      { x: 2120, y: 380 },
+      { x: 680, y: 430, type: "blue" },
+      { x: 1600, y: 180, type: "gold" },
+      { x: 2120, y: 380, type: "hidden" },
     ],
     portal: { x: 2260, y: 392 },
     gearsBg: [
@@ -162,9 +162,9 @@ export const LEVELS = [
       { x: 1460, y: 252 },
     ],
     crystals: [
-      { x: 620, y: 440 },
-      { x: 1320, y: 310 },
-      { x: 1940, y: 270 },
+      { x: 620, y: 440, type: "hidden" },
+      { x: 1320, y: 310, type: "blue" },
+      { x: 1940, y: 270, type: "gold" },
     ],
     portal: { x: 2290, y: 472 },
     gearsBg: [
@@ -238,9 +238,9 @@ export const LEVELS = [
       { x: 1460, y: 572 },
     ],
     crystals: [
-      { x: 480, y: 450 },
-      { x: 1220, y: 260 },
-      { x: 1860, y: 390 },
+      { x: 480, y: 450, type: "blue" },
+      { x: 1220, y: 260, type: "hidden" },
+      { x: 1860, y: 390, type: "gold" },
     ],
     portal: { x: 2350, y: 552 },
     gearsBg: [
@@ -315,9 +315,9 @@ export const LEVELS = [
       { x: 1880, y: 492 },
     ],
     crystals: [
-      { x: 780, y: 370 },
-      { x: 1180, y: 220 },
-      { x: 2020, y: 380 },
+      { x: 780, y: 370, type: "blue" },
+      { x: 1180, y: 220, type: "gold" },
+      { x: 2020, y: 380, type: "hidden" },
     ],
     portal: { x: 2610, y: 472 },
     gearsBg: [
@@ -400,9 +400,9 @@ export const LEVELS = [
       { x: 1500, y: 492 },
     ],
     crystals: [
-      { x: 560, y: 450 },
-      { x: 1260, y: 320 },
-      { x: 1960, y: 360 },
+      { x: 560, y: 450, type: "blue" },
+      { x: 1260, y: 320, type: "hidden" },
+      { x: 1960, y: 360, type: "gold" },
     ],
     portal: { x: 2800, y: 492 },
     gearsBg: [
@@ -472,9 +472,9 @@ export const LEVELS = [
       { x: 1920, y: 532 },
     ],
     crystals: [
-      { x: 610, y: 420 },
-      { x: 1580, y: 300 },
-      { x: 2210, y: 340 },
+      { x: 610, y: 420, type: "blue" },
+      { x: 1580, y: 300, type: "hidden" },
+      { x: 2210, y: 340, type: "gold" },
     ],
     portal: { x: 2700, y: 472 },
     gearsBg: [
@@ -565,9 +565,9 @@ export const LEVELS = [
       { x: 2240, y: 512 },
     ],
     crystals: [
-      { x: 760, y: 290 },
-      { x: 1520, y: 310 },
-      { x: 2480, y: 260 },
+      { x: 760, y: 290, type: "blue" },
+      { x: 1520, y: 310, type: "blue" },
+      { x: 2480, y: 260, type: "gold" },
     ],
     portal: { x: 2980, y: 492 },
     gearsBg: [
@@ -650,9 +650,9 @@ export const LEVELS = [
       { x: 2400, y: 532 },
     ],
     crystals: [
-      { x: 675, y: 380 },
-      { x: 1600, y: 360 },
-      { x: 2160, y: 360 },
+      { x: 675, y: 380, type: "blue" },
+      { x: 1600, y: 360, type: "hidden" },
+      { x: 2160, y: 360, type: "gold" },
     ],
     portal: { x: 3040, y: 512 },
     gearsBg: [
@@ -759,9 +759,9 @@ export const LEVELS = [
       { x: 2860, y: 512 },
     ],
     crystals: [
-      { x: 1100, y: 350 },
-      { x: 1880, y: 300 },
-      { x: 2560, y: 360 },
+      { x: 1100, y: 350, type: "hidden" },
+      { x: 1880, y: 300, type: "blue" },
+      { x: 2560, y: 360, type: "gold" },
     ],
     portal: { x: 3480, y: 492 },
     gearsBg: [

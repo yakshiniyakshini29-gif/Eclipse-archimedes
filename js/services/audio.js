@@ -179,10 +179,21 @@ class SoundEngine {
     this._tone(240, 520, 0.16, "triangle", 0.32);
   }
 
-  playCrystal() {
-    this._tone(587.33, 587.33, 0.12, "sine", 0.32, 0);
-    this._tone(880.0, 880.0, 0.14, "sine", 0.32, 0.06);
-    this._tone(1174.66, 1318.5, 0.25, "triangle", 0.36, 0.12);
+  playCrystal(crystalType = "blue") {
+    if (crystalType === "gold") {
+      this._tone(587.33, 587.33, 0.12, "triangle", 0.34, 0);
+      this._tone(783.99, 783.99, 0.12, "triangle", 0.34, 0.06);
+      this._tone(987.77, 987.77, 0.14, "sine", 0.34, 0.12);
+      this._tone(1174.66, 1567.98, 0.32, "sine", 0.38, 0.18);
+    } else if (crystalType === "hidden") {
+      this._tone(440.0, 523.25, 0.16, "sine", 0.3, 0);
+      this._tone(659.25, 783.99, 0.18, "triangle", 0.3, 0.07);
+      this._tone(1046.5, 1318.5, 0.28, "sine", 0.32, 0.14);
+    } else {
+      this._tone(587.33, 587.33, 0.12, "sine", 0.32, 0);
+      this._tone(880.0, 880.0, 0.14, "sine", 0.32, 0.06);
+      this._tone(1174.66, 1318.5, 0.25, "triangle", 0.36, 0.12);
+    }
   }
 
   playModeSwitch(toMode) {

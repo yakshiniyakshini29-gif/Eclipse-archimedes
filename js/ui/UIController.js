@@ -429,21 +429,28 @@ class UIController {
     this.showScreen("screen-gameover");
   }
 
-  showLevelComplete(levelData, crystals, elapsedSec) {
+  showLevelComplete(levelData, crystals, elapsedSec, crystalSlots = []) {
     InputManager.clearInputs();
     const nameEl = this._el("complete-level-name");
     const countEl = this._el("complete-crystal-count");
+    const totalEl = this._el("complete-total-crystals");
     const timeEl = this._el("complete-time");
     const bestEl = this._el("complete-best-time");
 
     if (nameEl) nameEl.textContent = `${levelData.id}. ${levelData.name}`;
     if (countEl) countEl.textContent = `${crystals} / ${CRYSTALS_PER_LEVEL}`;
+    if (totalEl) totalEl.textContent = `${GameStorage.getTotalCrystals()} / ${TOTAL_LEVELS * CRYSTALS_PER_LEVEL}`;
     if (timeEl) timeEl.textContent = formatTime(elapsedSec);
     const best = GameStorage.getBestTime(levelData.id);
     if (bestEl) bestEl.textContent = formatTime(best !== undefined ? best : elapsedSec);
 
-    document.querySelectorAll("#complete-crystals .big-crystal").forEach((ic, idx) => {
-      ic.classList.toggle("lit", idx < crystals);
+    document.querySelectorAll("#complete-crystals .big-crystal-slot").forEach((slotEl, idx) => {
+      const slot = crystalSlots[idx];
+      const type = slot ? slot.type : "blue";
+      const lit = slot ? slot.collected : idx < crystals;
+      slotEl.className = `big-crystal-slot type-${type}${lit ? " lit" : ""}`;
+      const tag = slotEl.querySelector(".big-crystal-tag");
+      if (tag) tag.textContent = type.toUpperCase();
     });
     this.showScreen("screen-complete");
   }
@@ -477,12 +484,21 @@ class UIController {
 
     const crystalsWrap = this._el("hud-crystals");
     if (crystalsWrap) {
+      const slots = state.crystalSlots || [];
       crystalsWrap.querySelectorAll(".crystal-dot").forEach((d, idx) => {
-        d.classList.toggle("lit", idx < state.crystals);
+        const slot = slots[idx];
+        const type = slot ? slot.type : "blue";
+        const lit = slot ? slot.collected : idx < state.crystals;
+        d.className = `crystal-dot type-${type}${lit ? " lit" : ""}`;
       });
     }
     const crystalText = this._el("hud-crystal-text");
     if (crystalText) crystalText.textContent = `${state.crystals}/${CRYSTALS_PER_LEVEL}`;
+    const totalCrystalText = this._el("hud-total-crystals");
+    if (totalCrystalText) {
+      const total = state.totalCrystals !== undefined ? state.totalCrystals : GameStorage.getTotalCrystals();
+      totalCrystalText.innerHTML = `&#9670; ${total}/${TOTAL_LEVELS * CRYSTALS_PER_LEVEL}`;
+    }
 
     const levelName = this._el("hud-level-name");
     if (levelName) levelName.textContent = `${state.levelId}. ${state.levelName}`;

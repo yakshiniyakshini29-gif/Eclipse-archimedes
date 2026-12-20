@@ -224,11 +224,13 @@
             <span class="heart full">&#9829;</span>
             <span class="heart full">&#9829;</span>
           </div>
-          <div class="crystals-pill" id="hud-crystals">
+          <div class="crystals-pill" id="hud-crystals" title="Chamber &amp; Total Crystals">
             <span class="crystal-dot"></span>
             <span class="crystal-dot"></span>
             <span class="crystal-dot"></span>
             <span id="hud-crystal-text">0/3</span>
+            <span class="crystal-total-sep">&bull;</span>
+            <span id="hud-total-crystals" class="hud-total-crystals">&#9670; 0/30</span>
           </div>
         </div>
 
@@ -345,15 +347,28 @@
         <h2 id="complete-level-name">Forgotten Entrance</h2>
 
         <div class="complete-crystals" id="complete-crystals">
-          <div class="big-crystal" data-idx="0">&#9670;</div>
-          <div class="big-crystal" data-idx="1">&#9670;</div>
-          <div class="big-crystal" data-idx="2">&#9670;</div>
+          <div class="big-crystal-slot" data-idx="0">
+            <div class="big-crystal">&#9670;</div>
+            <span class="big-crystal-tag">BLUE</span>
+          </div>
+          <div class="big-crystal-slot" data-idx="1">
+            <div class="big-crystal">&#9670;</div>
+            <span class="big-crystal-tag">BLUE</span>
+          </div>
+          <div class="big-crystal-slot" data-idx="2">
+            <div class="big-crystal">&#9670;</div>
+            <span class="big-crystal-tag">GOLD</span>
+          </div>
         </div>
 
         <div class="complete-stats">
           <div class="stat-box">
             <span>Crystals</span>
             <strong id="complete-crystal-count">0 / 3</strong>
+          </div>
+          <div class="stat-box">
+            <span>Total</span>
+            <strong id="complete-total-crystals">0 / 30</strong>
           </div>
           <div class="stat-box">
             <span>Time</span>

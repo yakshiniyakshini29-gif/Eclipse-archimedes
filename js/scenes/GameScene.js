@@ -16,6 +16,7 @@ import {
   TOTAL_LEVELS,
 } from "../config/constants.js";
 import { EnemyHazards } from "../entities/Enemies.js";
+import { CrystalSystem } from "../entities/CrystalSystem.js";
 import { PlayerController } from "../entities/Player.js";
 import { LevelBuilder } from "../levels/LevelBuilder.js";
 import { LevelManager } from "../levels/LevelManager.js";
@@ -400,20 +401,16 @@ export class GameScene extends Phaser.Scene {
   }
 
   _collectCrystal(cr) {
-    if (cr._collected) return;
-    cr._collected = true;
-    cr.disableBody(true, true);
+    const result = CrystalSystem.collect(this, cr);
+    if (!result) return;
+
+    const { idx, type, spec } = result;
     this.collectedCrystals = Math.min(CRYSTALS_PER_LEVEL, this.collectedCrystals + 1);
-    this.eclipseEnergy = Math.min(
-      ECLIPSE_CONFIG.MAX_ENERGY,
-      this.eclipseEnergy + ECLIPSE_CONFIG.CRYSTAL_ENERGY_BONUS
-    );
-    this.timeEnergy = Math.min(
-      TIME_CONFIG.MAX_ENERGY,
-      this.timeEnergy + TIME_CONFIG.CRYSTAL_ENERGY_BONUS
-    );
-    AudioEngine.playCrystal();
-    spawnBurst(this, cr.x, cr.y, 0x7ae9ff, 18);
+    this.eclipseEnergy = Math.min(ECLIPSE_CONFIG.MAX_ENERGY, this.eclipseEnergy + spec.eclipseBonus);
+    this.timeEnergy = Math.min(TIME_CONFIG.MAX_ENERGY, this.timeEnergy + spec.timeBonus);
+
+    GameStorage.recordCrystalCollected(this.levelId, idx, type);
+    AudioEngine.playCrystal(type);
     this._syncHUD();
   }
 
@@ -455,7 +452,8 @@ export class GameScene extends Phaser.Scene {
     this.isLevelOver = true;
     this.physics.world.isPaused = true;
 
-    GameStorage.recordLevelComplete(this.levelId, this.collectedCrystals, this.elapsedSec);
+    const crystalSlots = this._getCrystalSlots();
+    GameStorage.recordLevelComplete(this.levelId, this.collectedCrystals, this.elapsedSec, crystalSlots);
     spawnBurst(this, this.world.portal.x, this.world.portal.y, 0xffe58f, 26);
 
     if (this.levelId >= TOTAL_LEVELS) {
@@ -463,8 +461,16 @@ export class GameScene extends Phaser.Scene {
       GameUI.showVictory();
     } else {
       AudioEngine.playLevelComplete();
-      GameUI.showLevelComplete(this.levelData, this.collectedCrystals, this.elapsedSec);
+      GameUI.showLevelComplete(this.levelData, this.collectedCrystals, this.elapsedSec, crystalSlots);
     }
+  }
+
+  _getCrystalSlots() {
+    return (this.world && this.world.crystals ? this.world.crystals : []).map((cr) => ({
+      type: cr._type || "blue",
+      collected: !!cr._collected,
+      saved: !!cr._previouslySaved || !!cr._collected,
+    }));
   }
 
   _syncHUD() {
@@ -474,6 +480,8 @@ export class GameScene extends Phaser.Scene {
       levelName: this.levelData.name,
       hearts: this.playerController.hearts,
       crystals: this.collectedCrystals,
+      crystalSlots: this._getCrystalSlots(),
+      totalCrystals: GameStorage.getTotalCrystals(),
       mode: this.eclipseActive ? "eclipse" : this.baseMode,
       baseMode: this.baseMode,
       eclipseActive: this.eclipseActive,
@@ -606,11 +614,13 @@ export class GameScene extends Phaser.Scene {
       sw.y = sw._baseY + Math.sin(time * 0.004 + idx) * 3;
     });
 
-    this.world.crystals.forEach((cr) => {
-      if (!cr._collected) {
-        cr.y = cr._baseY + Math.sin(time * 0.004 + cr._idx) * 5;
-      }
-    });
+    CrystalSystem.update(
+      this.world.crystals,
+      time,
+      this.playerController.x,
+      this.playerController.y,
+      { moonActive: this.isMoonActive(), eclipseActive: this.eclipseActive }
+    );
     this.world.portalGlow.setScale(1 + Math.sin(time * 0.005) * 0.12);
 
     this.playerController.updateInteractHint(

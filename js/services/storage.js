@@ -1,5 +1,6 @@
 /**
  * Persistent Save Storage Service for Eclipse Archimedes using localStorage.
+ * Stores unlocked chambers, best times, per-level crystal counts, and crystal type details.
  */
 import {
   CRYSTALS_PER_LEVEL,
@@ -15,6 +16,7 @@ function createDefaultData() {
     unlockedLevel: 1,
     lastPlayedLevel: 1,
     levelCrystals: {},
+    levelCrystalDetails: {}, // { "1": { "0": "blue", "1": "blue", "2": "gold" } }
     levelBestTime: {},
     musicVolume: DEFAULT_AUDIO_SETTINGS.MUSIC_VOLUME,
     sfxVolume: DEFAULT_AUDIO_SETTINGS.SFX_VOLUME,
@@ -40,6 +42,28 @@ function sanitizeSaveData(raw) {
       const count = Number(raw.levelCrystals[key]);
       if (Number.isFinite(count) && count > 0) {
         base.levelCrystals[key] = clamp(Math.floor(count), 0, CRYSTALS_PER_LEVEL);
+      }
+    }
+  }
+
+  if (raw.levelCrystalDetails && typeof raw.levelCrystalDetails === "object") {
+    for (let i = 1; i <= TOTAL_LEVELS; i++) {
+      const key = String(i);
+      const map = raw.levelCrystalDetails[key];
+      if (map && typeof map === "object") {
+        const cleanMap = {};
+        Object.entries(map).forEach(([idx, type]) => {
+          if (type === "blue" || type === "gold" || type === "hidden") {
+            cleanMap[String(idx)] = type;
+          }
+        });
+        if (Object.keys(cleanMap).length > 0) {
+          base.levelCrystalDetails[key] = cleanMap;
+          const detailCount = clamp(Object.keys(cleanMap).length, 0, CRYSTALS_PER_LEVEL);
+          if (detailCount > (base.levelCrystals[key] || 0)) {
+            base.levelCrystals[key] = detailCount;
+          }
+        }
       }
     }
   }
@@ -112,17 +136,48 @@ class StorageService {
     this.save();
   }
 
-  recordLevelComplete(levelId, crystalCount, elapsedSec) {
+  /**
+   * Immediately persists an individual crystal discovery to localStorage.
+   */
+  recordCrystalCollected(levelId, crystalIdx, crystalType = "blue") {
     const id = clamp(Math.floor(Number(levelId) || 1), 1, TOTAL_LEVELS);
     const key = String(id);
-    const validCrystals = clamp(Math.floor(Number(crystalCount) || 0), 0, CRYSTALS_PER_LEVEL);
-    const validElapsed = Math.max(0, Number(elapsedSec) || 0);
+    if (!this.data.levelCrystalDetails || typeof this.data.levelCrystalDetails !== "object") {
+      this.data.levelCrystalDetails = {};
+    }
+    if (!this.data.levelCrystalDetails[key]) {
+      this.data.levelCrystalDetails[key] = {};
+    }
+    const validType = crystalType === "gold" || crystalType === "hidden" ? crystalType : "blue";
+    this.data.levelCrystalDetails[key][String(crystalIdx)] = validType;
 
+    const mergedCount = clamp(Object.keys(this.data.levelCrystalDetails[key]).length, 0, CRYSTALS_PER_LEVEL);
+    const prevCount = this.data.levelCrystals[key] || 0;
+    if (mergedCount > prevCount) {
+      this.data.levelCrystals[key] = mergedCount;
+    }
+    this.save();
+  }
+
+  recordLevelComplete(levelId, crystalCount, elapsedSec, crystalSlots = null) {
+    const id = clamp(Math.floor(Number(levelId) || 1), 1, TOTAL_LEVELS);
+    const key = String(id);
+
+    if (Array.isArray(crystalSlots)) {
+      crystalSlots.forEach((slot, idx) => {
+        if (slot && slot.collected) {
+          this.recordCrystalCollected(id, idx, slot.type);
+        }
+      });
+    }
+
+    const validCrystals = clamp(Math.floor(Number(crystalCount) || 0), 0, CRYSTALS_PER_LEVEL);
     const prevCrystals = this.data.levelCrystals[key] || 0;
     if (validCrystals > prevCrystals) {
       this.data.levelCrystals[key] = validCrystals;
     }
 
+    const validElapsed = Math.max(0, Number(elapsedSec) || 0);
     const prevBest = this.data.levelBestTime[key];
     if (prevBest === undefined || validElapsed < prevBest) {
       this.data.levelBestTime[key] = Math.round(validElapsed * 10) / 10;
@@ -153,6 +208,21 @@ class StorageService {
       this.getTotalCrystals() > 0 ||
       Object.keys(this.data.levelBestTime || {}).length > 0
     );
+  }
+
+  getLevelCrystalDetails(levelId) {
+    return (this.data.levelCrystalDetails && this.data.levelCrystalDetails[String(levelId)]) || {};
+  }
+
+  getCrystalBreakdown() {
+    const counts = { blue: 0, gold: 0, hidden: 0 };
+    for (let i = 1; i <= TOTAL_LEVELS; i++) {
+      const details = this.getLevelCrystalDetails(i);
+      Object.values(details).forEach((t) => {
+        if (t in counts) counts[t] += 1;
+      });
+    }
+    return counts;
   }
 
   getTotalCrystals() {

@@ -804,8 +804,15 @@ button:active {
 
 .complete-crystals {
   display: flex;
-  gap: 16px;
+  gap: 18px;
   margin: 6px 0 14px;
+}
+
+.big-crystal-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
 }
 
 .big-crystal {
@@ -814,10 +821,35 @@ button:active {
   transition: transform 0.35s ease, color 0.35s ease;
 }
 
-.big-crystal.lit {
+.big-crystal-tag {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.9px;
+  color: var(--text-muted);
+}
+
+.big-crystal-slot.lit .big-crystal {
   color: #7ae9ff;
   text-shadow: 0 0 22px rgba(122, 233, 255, 0.9);
   transform: scale(1.12);
+}
+
+.big-crystal-slot.type-gold.lit .big-crystal {
+  color: #ffe066;
+  text-shadow: 0 0 24px rgba(255, 224, 102, 0.95);
+}
+
+.big-crystal-slot.type-gold .big-crystal-tag {
+  color: var(--gold-bright);
+}
+
+.big-crystal-slot.type-hidden.lit .big-crystal {
+  color: #d89eff;
+  text-shadow: 0 0 22px rgba(216, 158, 255, 0.95);
+}
+
+.big-crystal-slot.type-hidden .big-crystal-tag {
+  color: #d89eff;
 }
 
 .complete-stats {
@@ -941,6 +973,33 @@ button:active {
 .crystal-dot.lit {
   background: #7ae9ff;
   box-shadow: 0 0 8px #7ae9ff;
+}
+
+.crystal-dot.type-gold {
+  border: 1px solid rgba(255, 224, 102, 0.55);
+}
+
+.crystal-dot.type-gold.lit {
+  background: #ffe066;
+  box-shadow: 0 0 9px #ffe066;
+}
+
+.crystal-dot.type-hidden {
+  border: 1px solid rgba(216, 158, 255, 0.55);
+}
+
+.crystal-dot.type-hidden.lit {
+  background: #d89eff;
+  box-shadow: 0 0 9px #d89eff;
+}
+
+.crystal-total-sep {
+  opacity: 0.45;
+}
+
+.hud-total-crystals {
+  font-size: 11px;
+  color: var(--gold-bright);
 }
 
 .hud-center {
@@ -1414,6 +1473,11 @@ button:active {
 
 /* Very narrow portrait phones (<= 380px) */
 @media (max-width: 380px) and (orientation: portrait) {
+  .crystals-pill {
+    padding: 4px 8px;
+    font-size: 11.5px;
+    gap: 4px;
+  }
   .move-btn { width: 48px; height: 48px; }
   .jump-btn { width: 58px; height: 58px; }
   .action-btn { width: 48px; height: 48px; }

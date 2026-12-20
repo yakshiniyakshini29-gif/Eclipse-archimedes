@@ -613,13 +613,14 @@ export const TextureFactory = {
       registerCanvas(scene, TEXTURE_KEYS.SPIKES, c);
     }
 
-    // 16. Ancient Energy Crystal (32x36)
-    if (!scene.textures.exists(TEXTURE_KEYS.CRYSTAL)) {
-      const [c, ctx] = makeCanvas(32, 36, TEXTURE_KEYS.CRYSTAL);
+    // 16. Ancient Energy Crystals (32x36): Blue, Rare Gold, Hidden
+    function makeCrystal(key, cTop, cMid, cBot, edgeColor) {
+      if (scene.textures.exists(key)) return;
+      const [c, ctx] = makeCanvas(32, 36, key);
       const g = ctx.createLinearGradient(6, 2, 26, 34);
-      g.addColorStop(0, "#c8fbff");
-      g.addColorStop(0.5, "#33d6ff");
-      g.addColorStop(1, "#1c66b8");
+      g.addColorStop(0, cTop);
+      g.addColorStop(0.5, cMid);
+      g.addColorStop(1, cBot);
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.moveTo(16, 2);
@@ -628,7 +629,7 @@ export const TextureFactory = {
       ctx.lineTo(4, 15);
       ctx.closePath();
       ctx.fill();
-      ctx.strokeStyle = "#ffffff";
+      ctx.strokeStyle = edgeColor;
       ctx.lineWidth = 1.6;
       ctx.stroke();
       ctx.fillStyle = "rgba(255,255,255,0.65)";
@@ -639,8 +640,11 @@ export const TextureFactory = {
       ctx.lineTo(11, 15);
       ctx.closePath();
       ctx.fill();
-      registerCanvas(scene, TEXTURE_KEYS.CRYSTAL, c);
+      registerCanvas(scene, key, c);
     }
+    makeCrystal(TEXTURE_KEYS.CRYSTAL, "#c8fbff", "#33d6ff", "#1c66b8", "#ffffff");
+    makeCrystal(TEXTURE_KEYS.CRYSTAL_GOLD, "#fff9d2", "#ffd24c", "#b86b0c", "#fff5b8");
+    makeCrystal(TEXTURE_KEYS.CRYSTAL_HIDDEN, "#f2dbff", "#b56bff", "#472185", "#e8c8ff");
 
     // 17. Checkpoints
     makeCheckpoint(scene, TEXTURE_KEYS.CHECKPOINT_OFF, false);

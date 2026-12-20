@@ -3,6 +3,7 @@
  * Constructs all temple solids, celestial platforms, blocks, switches, hazards, pickups, and portal.
  */
 import { GRAVITY_DEFS, TEXTURE_KEYS, THEME_PALETTES } from "../config/constants.js";
+import { CrystalSystem } from "../entities/CrystalSystem.js";
 import { EnemyHazards } from "../entities/Enemies.js";
 import { GearPuzzleSystem } from "../puzzles/GearPuzzleSystem.js";
 import { MechanismSystem } from "../puzzles/MechanismSystem.js";
@@ -282,16 +283,8 @@ export const LevelBuilder = {
       world.checkpoints.push(sp);
     });
 
-    // 15. Ancient Energy Crystals
-    (levelData.crystals || []).forEach((cr, idx) => {
-      const sp = scene.physics.add.sprite(cr.x, cr.y, TEXTURE_KEYS.CRYSTAL).setDepth(8);
-      sp.body.setAllowGravity(false);
-      sp.body.setSize(26, 30);
-      sp._baseY = cr.y;
-      sp._idx = idx;
-      sp._collected = false;
-      world.crystals.push(sp);
-    });
+    // 15. Ancient Energy Crystals (Blue, Rare Gold, Hidden)
+    world.crystals = CrystalSystem.buildCrystals(scene, levelData.id, levelData.crystals);
 
     // 16. Exit Portal
     const pt = levelData.portal;
