@@ -99,6 +99,9 @@ export const LevelBuilder = {
       solidsGroup: scene.physics.add.staticGroup(),
       sunPlatforms: [],
       moonPlatforms: [],
+      disappearingPlatforms: [],
+      rotatingPlatforms: [],
+      oneWayPlatforms: [],
       movingPlatforms: [],
       fallingBlocks: [],
       pushBlocks: scene.physics.add.group(),
@@ -153,6 +156,7 @@ export const LevelBuilder = {
       scene.physics.add.existing(mp, false);
       mp.body.setImmovable(true);
       mp.body.setAllowGravity(false);
+      mp.body.setFriction(0, 0);
       mp._cfg = {
         startX: m.x + m.w / 2,
         startY: m.y + 12,
@@ -166,9 +170,75 @@ export const LevelBuilder = {
       world.movingPlatforms.push(mp);
     });
 
-    // 5. Falling Cracked Blocks
-    (levelData.fallingBlocks || []).forEach((f) => {
+    // 5. Falling Cracked Blocks & Falling Platforms
+    [...(levelData.fallingBlocks || []), ...(levelData.fallingPlatforms || [])].forEach((f) => {
       world.fallingBlocks.push(EnemyHazards.createFallingBlock(scene, f));
+    });
+
+    // 5b. Disappearing Phase Platforms
+    (levelData.disappearingPlatforms || []).forEach((dp, idx) => {
+      const w = dp.w || 110;
+      const plat = scene.add.tileSprite(dp.x + w / 2, dp.y + 12, w, 24, TEXTURE_KEYS.DISAPPEAR_PLATFORM).setDepth(4);
+      scene.physics.add.existing(plat, true);
+      plat.body.updateFromGameObject();
+      plat._cfg = {
+        solidSec: dp.solidSec || 2.1,
+        warnSec: dp.warnSec || 0.75,
+        offSec: dp.offSec || 1.45,
+        timer: dp.phase !== undefined ? dp.phase : (idx % 2) * 1.1,
+        state: "solid", // solid | warn | gone
+      };
+      world.disappearingPlatforms.push(plat);
+    });
+
+    // 5c. Rotating Wheel Platforms (orbital horizontal carriages mounted on rotating gear hub)
+    (levelData.rotatingPlatforms || []).forEach((rp) => {
+      const cx = rp.cx;
+      const cy = rp.cy;
+      const radius = rp.radius || 82;
+      const armCount = Math.max(1, rp.arms || 3);
+      const armW = rp.armW || 96;
+      const rotSpeed = rp.rotSpeed !== undefined ? rp.rotSpeed : 0.85; // rad/s
+      const startAngle = rp.startAngle || 0;
+
+      const hub = scene.add.image(cx, cy, TEXTURE_KEYS.GEAR_MEDIUM).setDepth(2).setTint(0xd8a84e);
+      const gfx = scene.add.graphics().setDepth(3);
+      const decks = [];
+
+      for (let i = 0; i < armCount; i++) {
+        const ang = startAngle + (i * Math.PI * 2) / armCount;
+        const px = cx + Math.cos(ang) * radius;
+        const py = cy + Math.sin(ang) * radius;
+        const deck = scene.add.tileSprite(px, py, armW, 22, TEXTURE_KEYS.ROTATING_PLATFORM).setDepth(5);
+        scene.physics.add.existing(deck, false);
+        deck.body.setImmovable(true);
+        deck.body.setAllowGravity(false);
+        deck.body.setFriction(0, 0);
+        deck._orbitOffset = (i * Math.PI * 2) / armCount;
+        decks.push(deck);
+      }
+
+      world.rotatingPlatforms.push({
+        cx,
+        cy,
+        radius,
+        rotSpeed,
+        angle: startAngle,
+        hub,
+        gfx,
+        decks,
+      });
+    });
+
+    // 5d. One-Way Pass-Through Platforms
+    (levelData.oneWayPlatforms || []).forEach((op) => {
+      const w = op.w || 120;
+      const plat = scene.add.tileSprite(op.x + w / 2, op.y + 8, w, 16, TEXTURE_KEYS.ONEWAY_PLATFORM).setDepth(4);
+      scene.physics.add.existing(plat, true);
+      plat.body.updateFromGameObject();
+      plat.body.setFriction(0, 0);
+      plat._isOneWay = true;
+      world.oneWayPlatforms.push(plat);
     });
 
     // 6. Pushable Crates

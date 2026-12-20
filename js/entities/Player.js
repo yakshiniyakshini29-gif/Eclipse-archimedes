@@ -265,6 +265,10 @@ export class PlayerController {
       return;
     }
 
+    if (this.sprite._dropThroughTimer > 0) {
+      this.sprite._dropThroughTimer = Math.max(0, this.sprite._dropThroughTimer - dt);
+    }
+
     const def = this.getGravityDef();
 
     // 4-direction head-bonk corner correction
@@ -295,11 +299,25 @@ export class PlayerController {
       this.maxAirFallSpeed = 0;
     }
 
-    const { left, right, jump } = inputState;
+    const { left, right, jump, down } = inputState;
     const vt = this._applyTangentPhysics(dt, left, right, onGround, def);
 
-    this.coyoteTimer = onGround ? PLAYER_CONFIG.COYOTE_TIME_SEC : Math.max(0, this.coyoteTimer - dt);
-    this._applyJumpPhysics(dt, jump, onGround, def);
+    if (
+      down &&
+      jump &&
+      !this.prevJumpHeld &&
+      onGround &&
+      this.sprite._standingPlatform &&
+      this.sprite._standingPlatform._isOneWay
+    ) {
+      this.sprite._dropThroughTimer = 0.24;
+      this.sprite._standingPlatform = null;
+      this.sprite._platformStickTimer = 0;
+      this.prevJumpHeld = true;
+    } else {
+      this.coyoteTimer = onGround ? PLAYER_CONFIG.COYOTE_TIME_SEC : Math.max(0, this.coyoteTimer - dt);
+      this._applyJumpPhysics(dt, jump, onGround, def);
+    }
 
     if (this.invulnTimer > 0) {
       this.invulnTimer = Math.max(0, this.invulnTimer - dt);

@@ -189,9 +189,11 @@ class InputController {
       left: Phaser.Input.Keyboard.KeyCodes.LEFT,
       right: Phaser.Input.Keyboard.KeyCodes.RIGHT,
       up: Phaser.Input.Keyboard.KeyCodes.UP,
+      down: Phaser.Input.Keyboard.KeyCodes.DOWN,
       a: Phaser.Input.Keyboard.KeyCodes.A,
       d: Phaser.Input.Keyboard.KeyCodes.D,
       w: Phaser.Input.Keyboard.KeyCodes.W,
+      s: Phaser.Input.Keyboard.KeyCodes.S,
       space: Phaser.Input.Keyboard.KeyCodes.SPACE,
     });
 
@@ -211,6 +213,7 @@ class InputController {
       left: GameInput.left || keys.left.isDown || keys.a.isDown,
       right: GameInput.right || keys.right.isDown || keys.d.isDown,
       jump: GameInput.jump || keys.up.isDown || keys.w.isDown || keys.space.isDown,
+      down: keys.down.isDown || keys.s.isDown,
     });
   }
 

@@ -431,6 +431,80 @@ export const TextureFactory = {
       crescentCutColor: "#a7dcff",
     });
 
+    // 5b. Disappearing Phase Platform (120x24)
+    if (!scene.textures.exists(TEXTURE_KEYS.DISAPPEAR_PLATFORM)) {
+      const [c, ctx] = makeCanvas(120, 24, TEXTURE_KEYS.DISAPPEAR_PLATFORM);
+      const g = ctx.createLinearGradient(0, 0, 120, 0);
+      g.addColorStop(0, "#382669");
+      g.addColorStop(0.5, "#6b4cb8");
+      g.addColorStop(1, "#382669");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      drawRoundedRect(ctx, 1, 2, 118, 20, 6);
+      ctx.fill();
+      ctx.setLineDash([7, 4]);
+      ctx.strokeStyle = "#b5a8ff";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.setLineDash([]);
+      [28, 60, 92].forEach((cx) => {
+        ctx.fillStyle = "#e0d8ff";
+        ctx.beginPath();
+        ctx.moveTo(cx, 6);
+        ctx.lineTo(cx + 5, 12);
+        ctx.lineTo(cx, 18);
+        ctx.lineTo(cx - 5, 12);
+        ctx.closePath();
+        ctx.fill();
+      });
+      registerCanvas(scene, TEXTURE_KEYS.DISAPPEAR_PLATFORM, c);
+    }
+
+    // 5c. Rotating Wheel Carriage Platform (104x22)
+    if (!scene.textures.exists(TEXTURE_KEYS.ROTATING_PLATFORM)) {
+      const [c, ctx] = makeCanvas(104, 22, TEXTURE_KEYS.ROTATING_PLATFORM);
+      const g = ctx.createLinearGradient(0, 0, 0, 22);
+      g.addColorStop(0, "#70532c");
+      g.addColorStop(1, "#3a2b18");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      drawRoundedRect(ctx, 1, 1, 102, 20, 5);
+      ctx.fill();
+      ctx.strokeStyle = "#f5c351";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      [14, 52, 90].forEach((bx) => {
+        ctx.fillStyle = "#ffd97d";
+        ctx.beginPath();
+        ctx.arc(bx, 11, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      registerCanvas(scene, TEXTURE_KEYS.ROTATING_PLATFORM, c);
+    }
+
+    // 5d. One-Way Pass-Through Platform (120x16)
+    if (!scene.textures.exists(TEXTURE_KEYS.ONEWAY_PLATFORM)) {
+      const [c, ctx] = makeCanvas(120, 16, TEXTURE_KEYS.ONEWAY_PLATFORM);
+      const g = ctx.createLinearGradient(0, 0, 120, 0);
+      g.addColorStop(0, "#245463");
+      g.addColorStop(0.5, "#3a8da3");
+      g.addColorStop(1, "#245463");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 120, 7);
+      ctx.fillStyle = "#9ef3ff";
+      ctx.fillRect(0, 0, 120, 2.5);
+      ctx.strokeStyle = "rgba(158, 243, 255, 0.55)";
+      ctx.lineWidth = 1.6;
+      for (let x = 14; x < 112; x += 22) {
+        ctx.beginPath();
+        ctx.moveTo(x - 5, 13);
+        ctx.lineTo(x, 8);
+        ctx.lineTo(x + 5, 13);
+        ctx.stroke();
+      }
+      registerCanvas(scene, TEXTURE_KEYS.ONEWAY_PLATFORM, c);
+    }
+
     // 6. Doors
     makeDoor(scene, TEXTURE_KEYS.MECH_DOOR, "#4a3828", "#8f6e48", "#f5c351", "sun");
     makeDoor(scene, TEXTURE_KEYS.SUN_DOOR, "#8a4d0c", "#f5c351", "#fff0a8", "sun");

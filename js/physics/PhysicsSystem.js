@@ -20,9 +20,34 @@ function getCollectEnabledObstacles(world) {
   world.solidsGroup.children.iterate((s) => s && s.body && s.body.enable && obstacles.push(s.body));
   world.sunPlatforms.forEach((p) => p.body && p.body.enable && obstacles.push(p.body));
   world.moonPlatforms.forEach((p) => p.body && p.body.enable && obstacles.push(p.body));
+  (world.disappearingPlatforms || []).forEach((p) => p.body && p.body.enable && obstacles.push(p.body));
+  (world.rotatingPlatforms || []).forEach((rp) => {
+    (rp.decks || []).forEach((d) => d.body && d.body.enable && obstacles.push(d.body));
+  });
   world.doors.forEach((d) => d.body && d.body.enable && obstacles.push(d.body));
   world.fallingBlocks.forEach((fb) => fb.body && fb.body.enable && obstacles.push(fb.body));
   return obstacles;
+}
+
+function canCollideOneWay(rider, plat) {
+  if (!rider || !rider.body || !plat || !plat.body || !plat.body.enable) return false;
+  if ((rider._dropThroughTimer || 0) > 0) return false;
+  const dir = rider._gravityDir || "down";
+  const rb = rider.body;
+  const pb = plat.body;
+  const prevBottom = rb.prev ? rb.prev.y + rb.height : rb.bottom;
+  const prevTop = rb.prev ? rb.prev.y : rb.top;
+  const prevRight = rb.prev ? rb.prev.x + rb.width : rb.right;
+  const prevLeft = rb.prev ? rb.prev.x : rb.left;
+
+  const padY = Math.max(12, Math.abs(rb.velocity.y) * 0.055 + 4);
+  const padX = Math.max(12, Math.abs(rb.velocity.x) * 0.055 + 4);
+
+  if (dir === "down") return rb.velocity.y >= -25 && prevBottom <= pb.top + padY;
+  if (dir === "up") return rb.velocity.y <= 25 && prevTop >= pb.bottom - padY;
+  if (dir === "left") return rb.velocity.x <= 25 && prevLeft >= pb.right - padX;
+  if (dir === "right") return rb.velocity.x >= -25 && prevRight <= pb.left + padX;
+  return true;
 }
 
 function carryRiderOnPlatform(rider, plat) {
@@ -32,11 +57,11 @@ function carryRiderOnPlatform(rider, plat) {
   if (dir === "down" && rider.body.touching.down && plat.body.touching.up) {
     rider._standingPlatform = plat;
     rider._platformStickTimer = 0.08;
+    rider._carriedThisFrame = true;
     const dx = plat.body.deltaX();
     if (dx !== 0) {
       rider.body.position.x += dx;
       rider.body.updateCenter();
-      rider.x += dx;
     }
     if (plat.body.velocity.y > 0 && rider.body.velocity.y >= 0) {
       rider.body.velocity.y = Math.max(rider.body.velocity.y, plat.body.velocity.y);
@@ -44,11 +69,11 @@ function carryRiderOnPlatform(rider, plat) {
   } else if (dir === "up" && rider.body.touching.up && plat.body.touching.down) {
     rider._standingPlatform = plat;
     rider._platformStickTimer = 0.08;
+    rider._carriedThisFrame = true;
     const dx = plat.body.deltaX();
     if (dx !== 0) {
       rider.body.position.x += dx;
       rider.body.updateCenter();
-      rider.x += dx;
     }
     if (plat.body.velocity.y < 0 && rider.body.velocity.y <= 0) {
       rider.body.velocity.y = Math.min(rider.body.velocity.y, plat.body.velocity.y);
@@ -56,20 +81,20 @@ function carryRiderOnPlatform(rider, plat) {
   } else if (dir === "left" && rider.body.touching.left && plat.body.touching.right) {
     rider._standingPlatform = plat;
     rider._platformStickTimer = 0.08;
+    rider._carriedThisFrame = true;
     const dy = plat.body.deltaY();
     if (dy !== 0) {
       rider.body.position.y += dy;
       rider.body.updateCenter();
-      rider.y += dy;
     }
   } else if (dir === "right" && rider.body.touching.right && plat.body.touching.left) {
     rider._standingPlatform = plat;
     rider._platformStickTimer = 0.08;
+    rider._carriedThisFrame = true;
     const dy = plat.body.deltaY();
     if (dy !== 0) {
       rider.body.position.y += dy;
       rider.body.updateCenter();
-      rider.y += dy;
     }
   }
 }
@@ -144,6 +169,13 @@ export const PhysicsSystem = {
     scene.physics.add.collider(target, world.solidsGroup);
     world.sunPlatforms.forEach((p) => scene.physics.add.collider(target, p));
     world.moonPlatforms.forEach((p) => scene.physics.add.collider(target, p));
+    (world.disappearingPlatforms || []).forEach((p) => scene.physics.add.collider(target, p));
+    (world.oneWayPlatforms || []).forEach((p) => {
+      scene.physics.add.collider(target, p, carryRiderOnPlatform, canCollideOneWay);
+    });
+    (world.rotatingPlatforms || []).forEach((rp) => {
+      (rp.decks || []).forEach((deck) => scene.physics.add.collider(target, deck, carryRiderOnPlatform));
+    });
     world.movingPlatforms.forEach((p) => {
       scene.physics.add.collider(target, p, carryRiderOnPlatform);
     });
@@ -239,6 +271,9 @@ export const PhysicsSystem = {
       return false;
     }
 
+    const wasCarried = !!sprite._carriedThisFrame;
+    sprite._carriedThisFrame = false;
+
     if (sprite.body.touching[gravDir] && plat.body.touching[opp]) {
       sprite._platformStickTimer = 0.08;
       return true;
@@ -252,7 +287,19 @@ export const PhysicsSystem = {
       else if (gravDir === "left") gap = sprite.body.left - plat.body.right;
       else if (gravDir === "right") gap = plat.body.left - sprite.body.right;
 
-      if (gap >= -2 && gap <= 8 && vAlongG >= 0) {
+      if (gap >= -2 && gap <= 12 && vAlongG >= -25) {
+        if (!wasCarried && (gravDir === "down" || gravDir === "up") && plat.body.deltaX() !== 0) {
+          const dx = plat.body.deltaX();
+          sprite.body.position.x += dx;
+          sprite.body.updateCenter();
+          sprite.x += dx;
+        } else if (!wasCarried && (gravDir === "left" || gravDir === "right") && plat.body.deltaY() !== 0) {
+          const dy = plat.body.deltaY();
+          sprite.body.position.y += dy;
+          sprite.body.updateCenter();
+          sprite.y += dy;
+        }
+
         if (def.gx !== 0) {
           const shift = def.gx * gap;
           sprite.body.position.x += shift;
@@ -464,7 +511,77 @@ export const PhysicsSystem = {
         mp.body.setVelocity(0, 0);
         return;
       }
-      this.movePatrolBody(mp, c, true, timeScale);
+      this.movePatrolBody(mp, c, false, timeScale);
+    });
+  },
+
+  updateDisappearingPlatforms(scene, disappearingPlatforms, worldDt) {
+    (disappearingPlatforms || []).forEach((dp) => {
+      const c = dp._cfg;
+      if (!c) return;
+      c.timer += worldDt;
+
+      if (c.state === "solid") {
+        dp.setAlpha(1);
+        dp.clearTint();
+        dp.body.enable = true;
+        if (c.timer >= c.solidSec) {
+          c.timer = 0;
+          c.state = "warn";
+        }
+      } else if (c.state === "warn") {
+        const blink = Math.sin(c.timer * 26) > 0;
+        dp.setAlpha(blink ? 0.92 : 0.42);
+        dp.setTint(blink ? 0xffd166 : 0xb5a8ff);
+        dp.body.enable = true;
+        if (c.timer >= c.warnSec) {
+          c.timer = 0;
+          c.state = "gone";
+          dp.body.enable = false;
+          if (scene) spawnBurst(scene, dp.x, dp.y, 0xb5a8ff, 8);
+        }
+      } else if (c.state === "gone") {
+        dp.setAlpha(0.14);
+        dp.setTint(0x6c6399);
+        dp.body.enable = false;
+        if (c.timer >= c.offSec) {
+          c.timer = 0;
+          c.state = "solid";
+          dp.body.enable = true;
+          dp.clearTint();
+          dp.setAlpha(1);
+        }
+      }
+    });
+  },
+
+  updateRotatingPlatforms(rotatingPlatforms, worldDt, speedScale = 1) {
+    (rotatingPlatforms || []).forEach((rp) => {
+      rp.angle += rp.rotSpeed * worldDt;
+      if (rp.hub) rp.hub.rotation = rp.angle;
+      if (rp.gfx) rp.gfx.clear();
+
+      (rp.decks || []).forEach((deck) => {
+        const ang = rp.angle + deck._orbitOffset;
+        const targetX = rp.cx + Math.cos(ang) * rp.radius;
+        const targetY = rp.cy + Math.sin(ang) * rp.radius;
+
+        // Tangent velocity matches exact orbital speed so Arcade carry/rider grip stays locked
+        const effOmega = rp.rotSpeed * speedScale;
+        const vx = -Math.sin(ang) * rp.radius * effOmega;
+        const vy = Math.cos(ang) * rp.radius * effOmega;
+        deck.body.setVelocity(vx, vy);
+
+        // Drift correction keeps orbits exact without accumulating float error
+        if (Phaser.Math.Distance.Between(deck.x, deck.y, targetX, targetY) > 6) {
+          deck.setPosition(targetX, targetY);
+        }
+
+        if (rp.gfx) {
+          rp.gfx.lineStyle(3, 0xb88635, 0.55);
+          rp.gfx.lineBetween(rp.cx, rp.cy, deck.x, deck.y);
+        }
+      });
     });
   },
 };

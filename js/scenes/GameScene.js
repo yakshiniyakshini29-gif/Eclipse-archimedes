@@ -586,6 +586,8 @@ export class GameScene extends Phaser.Scene {
     };
     MechanismSystem.updateDoors(this, this.world.doors, this.world, worldDt, modeState);
     PhysicsSystem.updateMovingPlatforms(this.world.movingPlatforms, modeState);
+    PhysicsSystem.updateDisappearingPlatforms(this, this.world.disappearingPlatforms, worldDt);
+    PhysicsSystem.updateRotatingPlatforms(this.world.rotatingPlatforms, worldDt, worldScale);
     EnemyHazards.updateFallingBlocks(this.world.fallingBlocks, worldDt, worldScale);
     EnemyHazards.updateMovingSpikes(this.world.movingSpikes, worldScale);
     EnemyHazards.updateTimedSpikes(this, this.world.timedSpikes, worldDt);

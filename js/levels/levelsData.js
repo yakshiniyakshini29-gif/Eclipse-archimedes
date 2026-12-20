@@ -278,6 +278,17 @@ export const LEVELS = [
       { x: 0, y: 0, w: 40, h: 600 },
       { x: 2760, y: 0, w: 40, h: 520 },
     ],
+    oneWayPlatforms: [
+      { x: 160, y: 455, w: 120 },
+      { x: 1960, y: 410, w: 120 },
+    ],
+    disappearingPlatforms: [
+      { x: 1460, y: 480, w: 110, solidSec: 2.2, warnSec: 0.75, offSec: 1.4, phase: 0 },
+      { x: 1640, y: 445, w: 110, solidSec: 2.2, warnSec: 0.75, offSec: 1.4, phase: 1.1 },
+    ],
+    rotatingPlatforms: [
+      { cx: 790, cy: 480, radius: 95, arms: 3, armW: 92, rotSpeed: 0.75 },
+    ],
     levers: [
       { id: "l5_shuttle", x: 360, y: 480 },
       { id: "l5_vault", x: 1240, y: 260 },

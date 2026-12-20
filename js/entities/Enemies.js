@@ -203,10 +203,18 @@ export const EnemyHazards = {
   },
 
   createFallingBlock(scene, cfg) {
-    const fb = scene.physics.add.sprite(cfg.x + 24, cfg.y + 14, TEXTURE_KEYS.FALLING_BLOCK).setDepth(5);
+    const w = cfg.w || 48;
+    const h = cfg.h || 28;
+    const cx = cfg.x + w / 2;
+    const cy = cfg.y + h / 2;
+    const fb = scene.physics.add.sprite(cx, cy, TEXTURE_KEYS.FALLING_BLOCK).setDepth(5);
+    if (cfg.w || cfg.h) {
+      fb.setDisplaySize(w, h);
+      fb.body.updateFromGameObject();
+    }
     fb.body.setImmovable(true);
     fb.body.setAllowGravity(false);
-    fb._origin = { x: cfg.x + 24, y: cfg.y + 14 };
+    fb._origin = { x: cx, y: cy };
     fb._state = "idle"; // idle | shaking | falling
     fb._timer = 0;
     fb._fallVy = 0;
