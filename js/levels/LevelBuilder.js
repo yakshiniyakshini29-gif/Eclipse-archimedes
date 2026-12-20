@@ -5,6 +5,7 @@
 import { GRAVITY_DEFS, TEXTURE_KEYS, THEME_PALETTES } from "../config/constants.js";
 import { CrystalSystem } from "../entities/CrystalSystem.js";
 import { EnemyHazards } from "../entities/Enemies.js";
+import { MechanicalEnemies } from "../entities/MechanicalEnemies.js";
 import { GearPuzzleSystem } from "../puzzles/GearPuzzleSystem.js";
 import { LaserPuzzleSystem } from "../puzzles/LaserPuzzleSystem.js";
 import { MechanismSystem } from "../puzzles/MechanismSystem.js";
@@ -283,6 +284,9 @@ export const LevelBuilder = {
     (levelData.movingSpikes || []).forEach((ms) => world.movingSpikes.push(EnemyHazards.createMovingSpike(scene, ms)));
     (levelData.timedSpikes || []).forEach((ts) => world.timedSpikes.push(EnemyHazards.createTimedSpike(scene, ts)));
     (levelData.saws || []).forEach((sw) => world.saws.push(EnemyHazards.createSawTrap(scene, sw)));
+
+    // 13b. Mechanical Enemies & AI (patrolling, flying, stationary laser turrets)
+    world.enemies = MechanicalEnemies.build(scene, levelData.enemies);
 
     // 14. Checkpoints
     (levelData.checkpoints || []).forEach((cp) => {

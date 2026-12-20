@@ -228,6 +228,9 @@ export const TEXTURE_KEYS = Object.freeze({
   LASER_SWITCH_OFF: "laser_switch_off",
   LASER_SWITCH_ON: "laser_switch_on",
   LASER_DOOR: "laser_door",
+  ENEMY_PATROL: "enemy_patrol",
+  ENEMY_FLYER: "enemy_flyer",
+  ENEMY_TURRET: "enemy_turret",
   CRYSTAL: "crystal",
   CRYSTAL_GOLD: "crystal_gold",
   CRYSTAL_HIDDEN: "crystal_hidden",
@@ -247,6 +250,9 @@ export const ANIM_KEYS = Object.freeze({
   LAND: "arch_land",
   DEATH: "arch_death",
   INTERACT: "arch_interact",
+  ENEMY_PATROL_MOVE: "enemy_patrol_move",
+  ENEMY_FLYER_IDLE: "enemy_flyer_idle",
+  ENEMY_TURRET_IDLE: "enemy_turret_idle",
 });
 
 export const THEME_PALETTES = Object.freeze({

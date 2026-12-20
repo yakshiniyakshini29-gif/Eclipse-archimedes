@@ -17,6 +17,7 @@ import {
 } from "../config/constants.js";
 import { EnemyHazards } from "../entities/Enemies.js";
 import { CrystalSystem } from "../entities/CrystalSystem.js";
+import { MechanicalEnemies } from "../entities/MechanicalEnemies.js";
 import { PlayerController } from "../entities/Player.js";
 import { LevelBuilder } from "../levels/LevelBuilder.js";
 import { LevelManager } from "../levels/LevelManager.js";
@@ -601,6 +602,9 @@ export class GameScene extends Phaser.Scene {
         this._damagePlayer(false);
       }
     );
+    MechanicalEnemies.update(this, this.world, worldDt, this.playerController, {
+      onPlayerDamage: () => this._damagePlayer(false),
+    });
 
     this.backdrop.gears.forEach((g) => {
       g.rotation += g._dir * 0.7 * worldDt;

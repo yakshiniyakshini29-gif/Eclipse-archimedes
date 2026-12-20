@@ -388,6 +388,10 @@ export const LEVELS = [
     timedSpikes: [
       { x: 1520, y: 498, count: 2, retractSec: 1.4, warnSec: 0.7, activeSec: 1.4 },
     ],
+    enemies: [
+      { id: "e6_patrol", type: "patrol", x: 220, y: 582, minX: 165, maxX: 330, speed: 68 },
+      { id: "e6_flyer", type: "flyer", x: 1120, y: 430, minX: 1090, maxX: 1360, speed: 82 },
+    ],
     levers: [
       { id: "l6_exit", x: 2300, y: 425 },
     ],
@@ -586,6 +590,11 @@ export const LEVELS = [
     saws: [
       { x: 1740, y: 380, toX: 1960, toY: 380, speed: 130, rotSpeed: 8.5, size: "large" },
       { x: 2350, y: 420, orbitRadius: 68, orbitSpeed: -2.1, rotSpeed: 11 },
+    ],
+    enemies: [
+      { id: "e8_patrol", type: "patrol", x: 1420, y: 622, minX: 1360, maxX: 1560, speed: 78 },
+      { id: "e8_flyer", type: "flyer", x: 1780, y: 340, minX: 1720, maxX: 2040, speed: 92 },
+      { id: "e8_turret", type: "turret", x: 2490, y: 522, facing: "left", detectRange: 300 },
     ],
     checkpoints: [
       { x: 1160, y: 612 },

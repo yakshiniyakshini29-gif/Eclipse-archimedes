@@ -888,5 +888,133 @@ export const TextureFactory = {
     if (!scene.textures.exists(TEXTURE_KEYS.LASER_DOOR)) {
       makeDoor(scene, TEXTURE_KEYS.LASER_DOOR, "#16293d", "#2a4e6e", "#ff6884", "⚡");
     }
+
+    // 25. Patrolling Mechanical Sentinel Spritesheet (4 frames x 38x38)
+    if (!scene.textures.exists(TEXTURE_KEYS.ENEMY_PATROL)) {
+      const [c, ctx] = makeCanvas(38 * 4, 38, TEXTURE_KEYS.ENEMY_PATROL);
+      for (let i = 0; i < 4; i++) {
+        ctx.save();
+        ctx.translate(i * 38 + 19, 19);
+        const bob = i % 2 === 0 ? -1 : 1;
+        // Bronze tread legs
+        const stride = Math.sin((i * Math.PI) / 2) * 5;
+        ctx.strokeStyle = "#d99b38";
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(-6, 7);
+        ctx.lineTo(-7 + stride, 16);
+        ctx.moveTo(6, 7);
+        ctx.lineTo(7 - stride, 16);
+        ctx.stroke();
+
+        // Chassis body
+        ctx.fillStyle = "#313b59";
+        ctx.strokeStyle = "#f5c351";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        drawRoundedRect(ctx, -13, -11 + bob, 26, 19, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        // Rotating side gear
+        ctx.save();
+        ctx.translate(-8, -1 + bob);
+        ctx.rotate((i * Math.PI) / 4);
+        ctx.fillStyle = "#b58134";
+        ctx.fillRect(-4, -1.5, 8, 3);
+        ctx.fillRect(-1.5, -4, 3, 8);
+        ctx.restore();
+
+        // Crimson optical visor
+        ctx.fillStyle = "#161a2b";
+        ctx.fillRect(-2, -6 + bob, 13, 6);
+        ctx.fillStyle = i % 2 === 0 ? "#ff5277" : "#ff859d";
+        ctx.fillRect(4, -5 + bob, 5, 4);
+        ctx.restore();
+      }
+      scene.textures.addSpriteSheet(TEXTURE_KEYS.ENEMY_PATROL, c, { frameWidth: 38, frameHeight: 38 });
+    }
+
+    // 26. Flying Mechanical Drone Spritesheet (4 frames x 40x34)
+    if (!scene.textures.exists(TEXTURE_KEYS.ENEMY_FLYER)) {
+      const [c, ctx] = makeCanvas(40 * 4, 34, TEXTURE_KEYS.ENEMY_FLYER);
+      const wingAngles = [-0.45, -0.1, 0.4, 0.05];
+      for (let i = 0; i < 4; i++) {
+        ctx.save();
+        ctx.translate(i * 40 + 20, 17);
+        const wingA = wingAngles[i];
+        // Wings
+        [-1, 1].forEach((side) => {
+          ctx.save();
+          ctx.translate(side * 8, -3);
+          ctx.rotate(side * wingA);
+          ctx.fillStyle = "#a37b36";
+          ctx.strokeStyle = "#f5c351";
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.ellipse(side * 7, 0, 8, 3.2, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        // Core sphere
+        ctx.fillStyle = "#26314d";
+        ctx.strokeStyle = "#72f2ff";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 1, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Eye lens
+        ctx.fillStyle = i % 2 === 0 ? "#ff4d6d" : "#ff9b54";
+        ctx.beginPath();
+        ctx.arc(0, 2, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(-1, 0.5, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      scene.textures.addSpriteSheet(TEXTURE_KEYS.ENEMY_FLYER, c, { frameWidth: 40, frameHeight: 34 });
+    }
+
+    // 27. Stationary Laser Turret Enemy Spritesheet (4 frames x 38x38)
+    if (!scene.textures.exists(TEXTURE_KEYS.ENEMY_TURRET)) {
+      const [c, ctx] = makeCanvas(38 * 4, 38, TEXTURE_KEYS.ENEMY_TURRET);
+      for (let i = 0; i < 4; i++) {
+        ctx.save();
+        ctx.translate(i * 38 + 19, 19);
+        // Pedestal base
+        ctx.fillStyle = "#3c435c";
+        ctx.fillRect(-13, 8, 26, 8);
+        ctx.strokeStyle = "#f5c351";
+        ctx.lineWidth = 1.8;
+        ctx.strokeRect(-13, 8, 26, 8);
+
+        // Turret head
+        ctx.fillStyle = "#283047";
+        ctx.beginPath();
+        drawRoundedRect(ctx, -11, -10, 20, 18, 5);
+        ctx.fill();
+        ctx.stroke();
+
+        // Cannon barrel facing +X
+        ctx.fillStyle = "#5a688c";
+        ctx.fillRect(6, -5, 11, 10);
+        ctx.strokeStyle = "#ffd97d";
+        ctx.strokeRect(6, -5, 11, 10);
+
+        // Pulsing core
+        ctx.fillStyle = i % 2 === 0 ? "#ff4b6e" : "#ff8fa3";
+        ctx.beginPath();
+        ctx.arc(-1, -1, 4.5 + (i % 2) * 0.7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      scene.textures.addSpriteSheet(TEXTURE_KEYS.ENEMY_TURRET, c, { frameWidth: 38, frameHeight: 38 });
+    }
   },
 };

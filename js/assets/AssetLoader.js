@@ -107,6 +107,23 @@ export const AssetLoader = {
         });
       }
     });
+
+    const enemySpecs = [
+      { key: ANIM_KEYS.ENEMY_PATROL_MOVE, tex: TEXTURE_KEYS.ENEMY_PATROL, start: 0, end: 3, frameRate: 7 },
+      { key: ANIM_KEYS.ENEMY_FLYER_IDLE, tex: TEXTURE_KEYS.ENEMY_FLYER, start: 0, end: 3, frameRate: 10 },
+      { key: ANIM_KEYS.ENEMY_TURRET_IDLE, tex: TEXTURE_KEYS.ENEMY_TURRET, start: 0, end: 3, frameRate: 6 },
+    ];
+
+    enemySpecs.forEach(({ key, tex, start, end, frameRate }) => {
+      if (!anims.exists(key) && scene.textures.exists(tex)) {
+        anims.create({
+          key,
+          frames: anims.generateFrameNumbers(tex, { start, end }),
+          frameRate,
+          repeat: -1,
+        });
+      }
+    });
   },
 
   isReady() {

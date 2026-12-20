@@ -293,6 +293,28 @@ class SoundEngine {
     this._tone(320, 90, 0.18, "square", 0.26, 0.03);
   }
 
+  playEnemyAlert() {
+    this._tone(520, 740, 0.09, "triangle", 0.2, 0);
+  }
+
+  playEnemyCharge() {
+    this._tone(300, 620, 0.18, "sine", 0.18, 0);
+  }
+
+  playEnemyFire() {
+    this._tone(780, 260, 0.15, "sawtooth", 0.26, 0);
+  }
+
+  playEnemyStun() {
+    this._tone(420, 180, 0.12, "triangle", 0.26, 0);
+    this._tone(660, 880, 0.1, "sine", 0.2, 0.04);
+  }
+
+  playEnemyHit() {
+    this._tone(240, 85, 0.22, "sawtooth", 0.36, 0);
+    this._tone(160, 65, 0.18, "square", 0.22, 0.04);
+  }
+
   playPuzzleSolved() {
     this._tone(440, 440, 0.14, "triangle", 0.3, 0);
     this._tone(554.37, 554.37, 0.14, "triangle", 0.3, 0.08);
