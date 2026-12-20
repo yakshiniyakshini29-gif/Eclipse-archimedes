@@ -18,6 +18,7 @@
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -40,6 +41,8 @@ html, body {
   width: 100vw;
   height: 100dvh;
   overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
 }
 
 #game-container {
@@ -1029,15 +1032,31 @@ button:active {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
+  gap: 8px;
   width: 100%;
   pointer-events: none;
+  touch-action: none;
 }
 
 .touch-left, .touch-right {
   pointer-events: auto;
   display: flex;
   align-items: flex-end;
-  gap: 12px;
+  gap: 10px;
+  touch-action: none;
+}
+
+.move-pad-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px;
+  border-radius: 999px;
+  background: rgba(10, 14, 30, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  touch-action: none;
 }
 
 .touch-right {
@@ -1049,73 +1068,127 @@ button:active {
 .touch-ability-row, .touch-action-row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  touch-action: none;
 }
 
 .touch-btn {
   position: relative;
   border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.26);
-  background: rgba(15, 20, 40, 0.62);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  background: rgba(15, 20, 40, 0.68);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   color: var(--text-main);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   padding: 0;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
-  transition: transform 0.06s ease, background 0.1s ease, border-color 0.15s ease;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition: transform 0.08s ease, background 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
   touch-action: none;
 }
 
+.touch-btn::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 229, 143, 0.75);
+  opacity: 0;
+  transform: scale(0.86);
+  transition: opacity 0.12s ease, transform 0.12s ease;
+  pointer-events: none;
+}
+
 .touch-btn svg {
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
 }
 
 .move-btn {
-  width: 72px;
-  height: 72px;
+  width: 68px;
+  height: 68px;
+  border-color: rgba(159, 215, 255, 0.35);
 }
 
 .jump-btn {
   width: 76px;
   height: 76px;
-  border-color: rgba(245, 195, 81, 0.55);
-  background: rgba(45, 36, 18, 0.68);
+  border-color: rgba(245, 195, 81, 0.68);
+  background: linear-gradient(155deg, rgba(66, 50, 20, 0.8), rgba(34, 26, 12, 0.84));
+  color: var(--gold-bright);
 }
 
-.interact-btn {
-  width: 62px;
-  height: 62px;
-  border-color: rgba(143, 245, 198, 0.5);
-  background: rgba(18, 42, 36, 0.68);
+.action-btn {
+  width: 64px;
+  height: 64px;
+  border-color: rgba(143, 245, 198, 0.58);
+  background: linear-gradient(155deg, rgba(22, 54, 46, 0.78), rgba(14, 34, 30, 0.84));
+  color: #b7ffdf;
+}
+
+.gravity-btn {
+  width: 56px;
+  height: 56px;
+  border-color: rgba(122, 233, 255, 0.68);
+  background: linear-gradient(155deg, rgba(24, 46, 86, 0.8), rgba(14, 24, 52, 0.86));
+  color: #a6ecff;
+}
+
+.gravity-btn.grav-up {
+  border-color: #9fd7ff;
+  box-shadow: 0 0 18px rgba(122, 233, 255, 0.55);
+}
+
+.gravity-btn.grav-left,
+.gravity-btn.grav-right {
+  border-color: #ffe58f;
+  color: #ffe58f;
+  box-shadow: 0 0 18px rgba(245, 195, 81, 0.5);
+}
+
+.time-btn {
+  width: 56px;
+  height: 56px;
+  border-color: rgba(114, 224, 255, 0.62);
+  background: linear-gradient(155deg, rgba(18, 48, 66, 0.78), rgba(12, 26, 42, 0.84));
+  color: #9ef3ff;
+}
+
+.time-btn.active-time {
+  border-color: #ffffff;
+  box-shadow: 0 0 22px rgba(114, 224, 255, 0.9);
+  background: radial-gradient(circle, rgba(46, 128, 165, 0.88), rgba(14, 34, 56, 0.9));
+}
+
+.time-btn.on-cooldown {
+  opacity: 0.55;
 }
 
 .mode-switch-btn {
-  width: 60px;
-  height: 60px;
+  width: 56px;
+  height: 56px;
 }
 
 .mode-switch-btn.sun-state {
   border-color: rgba(245, 195, 81, 0.78);
-  background: rgba(65, 45, 14, 0.72);
+  background: rgba(65, 45, 14, 0.76);
   color: var(--gold-bright);
 }
 
 .mode-switch-btn.moon-state {
   border-color: rgba(159, 215, 255, 0.78);
-  background: rgba(20, 35, 65, 0.76);
+  background: rgba(20, 35, 65, 0.78);
   color: var(--silver);
 }
 
 .eclipse-btn {
-  width: 66px;
-  height: 66px;
+  width: 58px;
+  height: 58px;
   border-color: rgba(200, 135, 255, 0.75);
-  background: radial-gradient(circle, rgba(95, 45, 135, 0.75), rgba(22, 18, 46, 0.8));
+  background: radial-gradient(circle, rgba(95, 45, 135, 0.78), rgba(22, 18, 46, 0.84));
   color: #f3d9ff;
 }
 
@@ -1128,40 +1201,50 @@ button:active {
   opacity: 0.55;
 }
 
-.mode-glyph, .eclipse-glyph, .action-glyph {
-  font-size: 22px;
+.mode-glyph, .eclipse-glyph, .action-glyph, .gravity-glyph, .time-glyph {
+  font-size: 20px;
   line-height: 1;
 }
 
 .btn-sub {
-  font-size: 9px;
+  font-size: 8.5px;
   font-weight: 800;
-  letter-spacing: 0.6px;
+  letter-spacing: 0.5px;
   margin-top: 2px;
+  line-height: 1;
 }
 
 .cd-badge {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: rgba(8, 10, 20, 0.72);
+  background: rgba(8, 10, 20, 0.74);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 800;
   color: #ffffff;
 }
 
 .touch-btn.pressed {
-  transform: scale(0.91);
-  background: rgba(245, 195, 81, 0.34);
+  transform: scale(0.9);
+  background: rgba(245, 195, 81, 0.36);
   border-color: #ffffff;
+  box-shadow: 0 0 20px rgba(255, 229, 143, 0.65);
+}
+
+.touch-btn.pressed::before {
+  opacity: 1;
+  transform: scale(1.06);
 }
 
 /* ==================== RESPONSIVE MOBILE TUNING ==================== */
 /* Compact landscape phones (short height) */
-@media (max-height: 460px) {
+@media (max-height: 480px) {
+  .ui-hud {
+    padding: calc(6px + var(--safe-top)) calc(10px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(10px + var(--safe-left));
+  }
   .temple-card {
     padding: 12px 16px;
   }
@@ -1199,15 +1282,20 @@ button:active {
     padding: 9px 10px;
     font-size: 12.5px;
   }
-  .move-btn { width: 64px; height: 64px; }
-  .jump-btn { width: 68px; height: 68px; }
-  .interact-btn { width: 56px; height: 56px; }
-  .mode-switch-btn { width: 54px; height: 54px; }
-  .eclipse-btn { width: 58px; height: 58px; }
+  .move-pad-group { padding: 4px; gap: 6px; }
+  .move-btn { width: 58px; height: 58px; }
+  .jump-btn { width: 64px; height: 64px; }
+  .action-btn { width: 54px; height: 54px; }
+  .mode-switch-btn, .eclipse-btn, .time-btn, .gravity-btn { width: 46px; height: 46px; }
+  .touch-ability-row, .touch-action-row { gap: 7px; }
+  .touch-right { gap: 7px; }
 }
 
 /* Portrait phones (narrow width) */
 @media (max-width: 600px) and (orientation: portrait) {
+  .ui-hud {
+    padding: calc(6px + var(--safe-top)) calc(8px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(8px + var(--safe-left));
+  }
   .menu-card {
     padding: 20px 16px;
   }
@@ -1235,11 +1323,25 @@ button:active {
   .energy-bar-bg {
     width: 72px;
   }
-  .move-btn { width: 62px; height: 62px; }
-  .jump-btn { width: 66px; height: 66px; }
-  .interact-btn { width: 54px; height: 54px; }
-  .mode-switch-btn { width: 52px; height: 52px; }
-  .eclipse-btn { width: 58px; height: 58px; }
-  .touch-left { gap: 8px; }
-  .touch-ability-row, .touch-action-row { gap: 8px; }
+  .move-pad-group { padding: 4px; gap: 6px; }
+  .move-btn { width: 54px; height: 54px; }
+  .jump-btn { width: 64px; height: 64px; }
+  .action-btn { width: 54px; height: 54px; }
+  .mode-switch-btn, .eclipse-btn, .time-btn, .gravity-btn { width: 46px; height: 46px; }
+  .touch-btn svg { width: 22px; height: 22px; }
+  .mode-glyph, .eclipse-glyph, .action-glyph, .gravity-glyph, .time-glyph { font-size: 16px; }
+  .btn-sub { font-size: 7.5px; }
+  .touch-left { gap: 6px; }
+  .touch-ability-row, .touch-action-row { gap: 6px; }
+  .touch-right { gap: 8px; }
+}
+
+/* Very narrow portrait phones (<= 380px) */
+@media (max-width: 380px) and (orientation: portrait) {
+  .move-btn { width: 48px; height: 48px; }
+  .jump-btn { width: 58px; height: 58px; }
+  .action-btn { width: 48px; height: 48px; }
+  .mode-switch-btn, .eclipse-btn, .time-btn, .gravity-btn { width: 40px; height: 40px; }
+  .touch-ability-row, .touch-action-row { gap: 4px; }
+  .btn-sub { font-size: 6.5px; letter-spacing: 0.2px; }
 }

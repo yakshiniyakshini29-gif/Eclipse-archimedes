@@ -61,6 +61,12 @@ export const ECLIPSE_CONFIG = Object.freeze({
   CRYSTAL_ENERGY_BONUS: 40,
 });
 
+export const TIME_CONFIG = Object.freeze({
+  SLOW_SCALE: 0.35,
+  DURATION_SEC: 4.5,
+  COOLDOWN_SEC: 5.0,
+});
+
 export const DEFAULT_AUDIO_SETTINGS = Object.freeze({
   MUSIC_VOLUME: 0.7,
   SFX_VOLUME: 0.85,

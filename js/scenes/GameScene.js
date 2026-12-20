@@ -10,6 +10,7 @@ import {
   PLAYER_CONFIG,
   SCENE_KEYS,
   TEXTURE_KEYS,
+  TIME_CONFIG,
   TOTAL_LEVELS,
 } from "../config/constants.js";
 import { EnemyHazards } from "../entities/Enemies.js";
@@ -51,6 +52,10 @@ export class GameScene extends Phaser.Scene {
       this.eclipseActive = false;
       this.eclipseEnergy = ECLIPSE_CONFIG.MAX_ENERGY;
       this.eclipseCooldown = 0;
+      this.gravityDir = "down";
+      this.timeSlowActive = false;
+      this.timeSlowRemaining = 0;
+      this.timeCooldown = 0;
       this.collectedCrystals = 0;
       this.elapsedSec = 0;
       this.isLevelOver = false;
@@ -78,7 +83,9 @@ export class GameScene extends Phaser.Scene {
       this.getMovementInput = InputManager.bindSceneKeyboard(this, {
         onModeToggle: () => this.toggleBaseMode(),
         onEclipse: () => this.triggerEclipse(),
-        onInteract: () => this.triggerInteract(),
+        onAction: () => this.triggerInteract(),
+        onGravity: () => this.triggerGravityShift(),
+        onTime: () => this.triggerTimeManipulation(),
         onPause: () => GameUI.togglePause(),
         onRestart: () => GameUI.restartLevel(),
       });
@@ -164,6 +171,42 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
+  triggerGravityShift() {
+    if (this.isLevelOver || this.isPaused || !this.playerController) return;
+    this.gravityDir = this.gravityDir === "down" ? "up" : "down";
+    const gravY = this.gravityDir === "up" ? -1050 : 1050;
+    this.physics.world.gravity.y = gravY;
+    this.playerController.sprite.setFlipY(this.gravityDir === "up");
+    AudioEngine.playModeSwitch(this.gravityDir === "up" ? "moon" : "sun");
+    spawnBurst(this, this.playerController.x, this.playerController.y, 0x7ae9ff, 14);
+    GameUI.showToast(this.gravityDir === "up" ? "Gravity Reversed!" : "Gravity Normal", 1200);
+    this._syncHUD();
+  }
+
+  triggerTimeManipulation() {
+    if (this.isLevelOver || this.isPaused || !this.playerController) return;
+    if (this.timeSlowActive) {
+      this.timeSlowActive = false;
+      this.timeSlowRemaining = 0;
+      this.timeCooldown = TIME_CONFIG.COOLDOWN_SEC * 0.5;
+      this._applyModeVisuals(false);
+      GameUI.showToast("Chronos Flow Restored", 1200);
+      this._syncHUD();
+      return;
+    }
+    if (this.timeCooldown > 0) {
+      GameUI.showToast("Chronos hourglass recharging!", 1200);
+      return;
+    }
+    this.timeSlowActive = true;
+    this.timeSlowRemaining = TIME_CONFIG.DURATION_SEC;
+    AudioEngine.playEclipse();
+    spawnBurst(this, this.playerController.x, this.playerController.y, 0x72e0ff, 16);
+    this._applyModeVisuals(false);
+    GameUI.showToast("Chronos Slow Active!", 1500);
+    this._syncHUD();
+  }
+
   setPausedState(paused) {
     this.isPaused = paused;
     if (this.physics && this.physics.world) {
@@ -191,7 +234,9 @@ export class GameScene extends Phaser.Scene {
 
     PhysicsSystem.applyGravityBlocksMode(this.world.gravityBlocks, moonOn);
 
-    if (this.eclipseActive) {
+    if (this.timeSlowActive) {
+      this.backdrop.modeTintOverlay.setFillStyle(0x4be3ff, 0.11);
+    } else if (this.eclipseActive) {
       this.playerController.setAuraStyle(0xc887ff, 0.28);
       this.backdrop.modeTintOverlay.setFillStyle(0x9b4dff, 0.09);
     } else if (this.baseMode === "sun") {
@@ -291,8 +336,25 @@ export class GameScene extends Phaser.Scene {
       eclipseActive: this.eclipseActive,
       energy: this.eclipseEnergy,
       cooldown: this.eclipseCooldown,
+      timeSlowActive: this.timeSlowActive,
+      timeCooldown: this.timeCooldown,
+      gravityDir: this.gravityDir,
       elapsedSec: this.elapsedSec,
     });
+  }
+
+  _updateTimeState(dt) {
+    if (this.timeSlowActive) {
+      this.timeSlowRemaining -= dt;
+      if (this.timeSlowRemaining <= 0) {
+        this.timeSlowRemaining = 0;
+        this.timeSlowActive = false;
+        this.timeCooldown = TIME_CONFIG.COOLDOWN_SEC;
+        this._applyModeVisuals(false);
+      }
+    } else if (this.timeCooldown > 0) {
+      this.timeCooldown = Math.max(0, this.timeCooldown - dt);
+    }
   }
 
   _updateEclipseState(dt) {
@@ -322,7 +384,10 @@ export class GameScene extends Phaser.Scene {
     if (this.isLevelOver || this.isPaused || !this.playerController || !this.world) return;
 
     const dt = Math.min(delta / 1000, 0.05);
-    this.elapsedSec += dt;
+    this._updateTimeState(dt);
+    const worldScale = this.timeSlowActive ? TIME_CONFIG.SLOW_SCALE : 1;
+    const worldDt = dt * worldScale;
+    this.elapsedSec += worldDt;
 
     this._updateEclipseState(dt);
 
@@ -339,14 +404,15 @@ export class GameScene extends Phaser.Scene {
       sunActive: this.isSunActive(),
       moonActive: this.isMoonActive(),
       eclipseActive: this.eclipseActive,
+      timeScale: worldScale,
       isSignalActive: (id) => this.isSignalActive(id),
     };
     PhysicsSystem.updateDoors(this, this.world.doors, modeState);
     PhysicsSystem.updateMovingPlatforms(this.world.movingPlatforms, modeState);
-    EnemyHazards.updateSaws(this.world.saws, dt);
+    EnemyHazards.updateSaws(this.world.saws, worldDt, worldScale);
 
     this.backdrop.gears.forEach((g) => {
-      g.rotation += g._dir * 0.7 * dt;
+      g.rotation += g._dir * 0.7 * worldDt;
     });
     this.world.crystals.forEach((cr) => {
       if (!cr._collected) {

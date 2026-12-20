@@ -1,6 +1,7 @@
 /**
  * Unified Keyboard & Multi-Touch Input Manager for Eclipse Archimedes.
- * Supports multi-touch hold buttons, smooth thumb-sliding between left/right pads, and focus-loss reset.
+ * Supports true multitouch hold & tap pointer tracking, thumb-sliding between left/right,
+ * anti-scroll touch guards, haptic tap feedback, and reliable pointer release cleanup.
  */
 
 export const GameInput = {
@@ -14,68 +15,105 @@ const MOVE_BUTTON_IDS = Object.freeze({
   "touch-right": "right",
 });
 
+const HOLD_BUTTON_IDS = Object.freeze({
+  left: "touch-left",
+  right: "touch-right",
+  jump: "touch-jump",
+});
+
+function triggerHaptic(ms = 8) {
+  try {
+    const activated =
+      typeof navigator !== "undefined" &&
+      navigator.userActivation &&
+      navigator.userActivation.hasBeenActive;
+    if (activated && typeof navigator.vibrate === "function") {
+      navigator.vibrate(ms);
+    }
+  } catch (_) {
+    // Ignore unsupported or restricted vibration environments
+  }
+}
+
 class InputController {
   constructor() {
-    this.pointerMap = new Map(); // pointerId -> action
+    this.holdPointerMap = new Map(); // pointerId -> "left" | "right" | "jump"
+    this.tapPointerMap = new Map(); // pointerId -> HTMLElement
     this.touchBound = false;
   }
 
   _syncHoldState() {
-    const counts = { left: false, right: false, jump: false };
-    for (const val of this.pointerMap.values()) {
-      if (val in counts) counts[val] = true;
+    const active = { left: false, right: false, jump: false };
+    for (const val of this.holdPointerMap.values()) {
+      if (val in active) active[val] = true;
     }
 
-    Object.keys(counts).forEach((prop) => {
-      GameInput[prop] = counts[prop];
-    });
-
-    const btnMap = {
-      left: document.getElementById("touch-left"),
-      right: document.getElementById("touch-right"),
-      jump: document.getElementById("touch-jump"),
-    };
-    Object.entries(btnMap).forEach(([prop, el]) => {
-      if (el) el.classList.toggle("pressed", counts[prop]);
+    Object.keys(active).forEach((prop) => {
+      GameInput[prop] = active[prop];
+      const el = document.getElementById(HOLD_BUTTON_IDS[prop]);
+      if (el) el.classList.toggle("pressed", active[prop]);
     });
   }
 
-  bindTouchControls({ onAudioUnlock, onInteract, onModeToggle, onEclipse }) {
+  _syncTapElementPressed(el) {
+    if (!el) return;
+    let stillHeld = false;
+    for (const target of this.tapPointerMap.values()) {
+      if (target === el) {
+        stillHeld = true;
+        break;
+      }
+    }
+    el.classList.toggle("pressed", stillHeld);
+  }
+
+  bindTouchControls({ onAudioUnlock, onAction, onGravity, onTime, onModeToggle, onEclipse }) {
     if (this.touchBound) return;
     this.touchBound = true;
+
+    const controlsRoot = document.getElementById("touch-controls");
+    if (controlsRoot) {
+      const blockScroll = (e) => {
+        if (e.cancelable) e.preventDefault();
+      };
+      controlsRoot.addEventListener("touchstart", blockScroll, { passive: false });
+      controlsRoot.addEventListener("touchmove", blockScroll, { passive: false });
+    }
 
     const bindHold = (btnId, prop) => {
       const btn = document.getElementById(btnId);
       if (!btn) return;
 
       const release = (e) => {
-        if (this.pointerMap.has(e.pointerId)) {
-          this.pointerMap.delete(e.pointerId);
+        if (this.holdPointerMap.has(e.pointerId)) {
+          this.holdPointerMap.delete(e.pointerId);
+          this._syncHoldState();
         }
-        this._syncHoldState();
       };
 
       btn.addEventListener("pointerdown", (e) => {
-        e.preventDefault();
+        if (e.cancelable) e.preventDefault();
         if (onAudioUnlock) onAudioUnlock();
+        triggerHaptic(8);
         try {
           btn.setPointerCapture(e.pointerId);
         } catch (_) {
           // Ignore environments where pointer capture is unavailable
         }
-        this.pointerMap.set(e.pointerId, prop);
+        this.holdPointerMap.set(e.pointerId, prop);
         this._syncHoldState();
       });
 
       // Allow smooth thumb sliding directly between left & right movement pads
       if (prop === "left" || prop === "right") {
         btn.addEventListener("pointermove", (e) => {
-          if (!this.pointerMap.has(e.pointerId)) return;
+          if (!this.holdPointerMap.has(e.pointerId)) return;
           const under = document.elementFromPoint(e.clientX, e.clientY);
           const hitBtn = under && under.closest ? under.closest(".move-btn") : null;
           const nextProp = hitBtn && MOVE_BUTTON_IDS[hitBtn.id];
-          if (nextProp && this.pointerMap.get(e.pointerId) !== nextProp) {
-            this.pointerMap.set(e.pointerId, nextProp);
+          if (nextProp && this.holdPointerMap.get(e.pointerId) !== nextProp) {
+            this.holdPointerMap.set(e.pointerId, nextProp);
+            triggerHaptic(6);
             this._syncHoldState();
           }
         });
@@ -89,28 +127,54 @@ class InputController {
     const bindTap = (btnId, handler) => {
       const btn = document.getElementById(btnId);
       if (!btn) return;
+
+      const release = (e) => {
+        if (this.tapPointerMap.has(e.pointerId)) {
+          const target = this.tapPointerMap.get(e.pointerId);
+          this.tapPointerMap.delete(e.pointerId);
+          this._syncTapElementPressed(target);
+        }
+      };
+
       btn.addEventListener("pointerdown", (e) => {
-        e.preventDefault();
+        if (e.cancelable) e.preventDefault();
         if (onAudioUnlock) onAudioUnlock();
-        btn.classList.add("pressed");
+        triggerHaptic(10);
+        try {
+          btn.setPointerCapture(e.pointerId);
+        } catch (_) {
+          // Ignore environments where pointer capture is unavailable
+        }
+        this.tapPointerMap.set(e.pointerId, btn);
+        this._syncTapElementPressed(btn);
         if (handler) handler();
       });
-      const clear = () => btn.classList.remove("pressed");
-      btn.addEventListener("pointerup", clear);
-      btn.addEventListener("pointercancel", clear);
-      btn.addEventListener("pointerleave", clear);
+
+      btn.addEventListener("pointerup", release);
+      btn.addEventListener("pointercancel", release);
+      btn.addEventListener("lostpointercapture", release);
     };
 
     bindHold("touch-left", "left");
     bindHold("touch-right", "right");
     bindHold("touch-jump", "jump");
 
-    bindTap("touch-interact", onInteract);
+    bindTap("touch-action", onAction);
+    bindTap("touch-gravity", onGravity);
+    bindTap("touch-time", onTime);
     bindTap("touch-mode", onModeToggle);
     bindTap("touch-eclipse", onEclipse);
 
     document.addEventListener("contextmenu", (e) => e.preventDefault());
     window.addEventListener("blur", () => this.clearInputs());
+    window.addEventListener("pointercancel", (e) => {
+      if (this.holdPointerMap.delete(e.pointerId)) this._syncHoldState();
+      if (this.tapPointerMap.has(e.pointerId)) {
+        const el = this.tapPointerMap.get(e.pointerId);
+        this.tapPointerMap.delete(e.pointerId);
+        this._syncTapElementPressed(el);
+      }
+    });
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) this.clearInputs();
     });
@@ -135,8 +199,10 @@ class InputController {
     scene.input.keyboard.on("keydown-SHIFT", handlers.onModeToggle);
     scene.input.keyboard.on("keydown-X", handlers.onEclipse);
     scene.input.keyboard.on("keydown-C", handlers.onEclipse);
-    scene.input.keyboard.on("keydown-E", handlers.onInteract);
-    scene.input.keyboard.on("keydown-F", handlers.onInteract);
+    scene.input.keyboard.on("keydown-E", handlers.onAction);
+    scene.input.keyboard.on("keydown-F", handlers.onAction);
+    if (handlers.onGravity) scene.input.keyboard.on("keydown-G", handlers.onGravity);
+    if (handlers.onTime) scene.input.keyboard.on("keydown-T", handlers.onTime);
     scene.input.keyboard.on("keydown-P", handlers.onPause);
     scene.input.keyboard.on("keydown-ESC", handlers.onPause);
     scene.input.keyboard.on("keydown-R", handlers.onRestart);
@@ -149,7 +215,8 @@ class InputController {
   }
 
   clearInputs() {
-    this.pointerMap.clear();
+    this.holdPointerMap.clear();
+    this.tapPointerMap.clear();
     GameInput.left = false;
     GameInput.right = false;
     GameInput.jump = false;

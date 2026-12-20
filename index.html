@@ -115,8 +115,8 @@
             </div>
           </div>
           <div class="controls-legend">
-            <div><strong>Touch Controls:</strong> Left/Right pads to move &bull; Jump &bull; Interact (levers/altars) &bull; Sun/Moon Switch &bull; Eclipse Burst</div>
-            <div><strong>Keyboard (Testing):</strong> <code>A/D</code> or <code>&larr;/&rarr;</code> Move &bull; <code>W/&uarr;/Space</code> Jump &bull; <code>E/F</code> Interact &bull; <code>Q/Shift</code> Sun/Moon &bull; <code>X/C</code> Eclipse &bull; <code>P/Esc</code> Pause &bull; <code>R</code> Restart</div>
+            <div><strong>Touch Controls:</strong> Left/Right pads &bull; Jump &bull; Action (levers/altars) &bull; Gravity &bull; Time Slow &bull; Sun/Moon &bull; Eclipse</div>
+            <div><strong>Keyboard (Testing):</strong> <code>A/D</code> or <code>&larr;/&rarr;</code> Move &bull; <code>W/&uarr;/Space</code> Jump &bull; <code>E/F</code> Action &bull; <code>G</code> Gravity &bull; <code>T</code> Time &bull; <code>Q/Shift</code> Sun/Moon &bull; <code>X/C</code> Eclipse &bull; <code>P/Esc</code> Pause &bull; <code>R</code> Restart</div>
           </div>
         </div>
       </div>
@@ -254,18 +254,22 @@
       <div id="hud-toast" class="hud-toast hidden"></div>
 
       <!-- Bottom Touchscreen Controls -->
-      <div class="touch-controls">
-        <!-- Left Side: Movement -->
+      <div id="touch-controls" class="touch-controls" aria-label="Touch Controls">
+        <!-- Left Side: Ergonomic Movement Pad -->
         <div class="touch-left">
-          <button id="touch-left" class="touch-btn move-btn" data-action="left" aria-label="Move Left">
-            <svg viewBox="0 0 24 24"><path d="M15.5 5l-7 7 7 7" stroke="currentColor" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-          <button id="touch-right" class="touch-btn move-btn" data-action="right" aria-label="Move Right">
-            <svg viewBox="0 0 24 24"><path d="M8.5 5l7 7-7 7" stroke="currentColor" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
+          <div class="move-pad-group">
+            <button id="touch-left" class="touch-btn move-btn" data-action="left" aria-label="Move Left">
+              <svg viewBox="0 0 24 24"><path d="M15.5 5l-7 7 7 7" stroke="currentColor" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span class="btn-sub">LEFT</span>
+            </button>
+            <button id="touch-right" class="touch-btn move-btn" data-action="right" aria-label="Move Right">
+              <svg viewBox="0 0 24 24"><path d="M8.5 5l7 7-7 7" stroke="currentColor" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span class="btn-sub">RIGHT</span>
+            </button>
+          </div>
         </div>
 
-        <!-- Right Side: Abilities & Jump -->
+        <!-- Right Side: Abilities & Thumb Action Cluster -->
         <div class="touch-right">
           <div class="touch-ability-row">
             <button id="touch-mode" class="touch-btn mode-switch-btn sun-state" data-action="mode" aria-label="Switch Sun or Moon Mode">
@@ -277,11 +281,20 @@
               <span class="btn-sub">ECLIPSE</span>
               <span id="eclipse-cd-badge" class="cd-badge hidden"></span>
             </button>
+            <button id="touch-time" class="touch-btn time-btn" data-action="time" aria-label="Time Manipulation">
+              <span class="time-glyph">&#9203;</span>
+              <span class="btn-sub">TIME</span>
+              <span id="time-cd-badge" class="cd-badge hidden"></span>
+            </button>
+            <button id="touch-gravity" class="touch-btn gravity-btn" data-action="gravity" aria-label="Shift Gravity">
+              <span id="touch-gravity-icon" class="gravity-glyph">&#8595;</span>
+              <span id="touch-gravity-label" class="btn-sub">GRAVITY</span>
+            </button>
           </div>
           <div class="touch-action-row">
-            <button id="touch-interact" class="touch-btn interact-btn" data-action="interact" aria-label="Interact">
+            <button id="touch-action" class="touch-btn action-btn" data-action="action" aria-label="Action">
               <span class="action-glyph">&#9881;</span>
-              <span class="btn-sub">USE</span>
+              <span class="btn-sub">ACTION</span>
             </button>
             <button id="touch-jump" class="touch-btn jump-btn" data-action="jump" aria-label="Jump">
               <svg viewBox="0 0 24 24"><path d="M12 18V6M6 11l6-6 6 6" stroke="currentColor" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>

@@ -153,9 +153,17 @@ class UIController {
   _bindTouchControls() {
     InputManager.bindTouchControls({
       onAudioUnlock: () => this._unlockAudio(),
-      onInteract: () => {
+      onAction: () => {
         const sc = this._activeGameScene();
         if (sc) sc.triggerInteract();
+      },
+      onGravity: () => {
+        const sc = this._activeGameScene();
+        if (sc) sc.triggerGravityShift();
+      },
+      onTime: () => {
+        const sc = this._activeGameScene();
+        if (sc) sc.triggerTimeManipulation();
       },
       onModeToggle: () => {
         const sc = this._activeGameScene();
@@ -518,6 +526,39 @@ class UIController {
           cdBadge.classList.add("hidden");
         }
       }
+    }
+
+    const timeBtn = this._el("touch-time");
+    const timeCdBadge = this._el("time-cd-badge");
+    if (timeBtn) {
+      timeBtn.classList.toggle("active-time", !!state.timeSlowActive);
+      const tOnCd = (state.timeCooldown || 0) > 0;
+      timeBtn.classList.toggle("on-cooldown", tOnCd);
+      if (timeCdBadge) {
+        if (tOnCd) {
+          timeCdBadge.classList.remove("hidden");
+          timeCdBadge.textContent = Math.ceil(state.timeCooldown);
+        } else {
+          timeCdBadge.classList.add("hidden");
+        }
+      }
+    }
+
+    const gravBtn = this._el("touch-gravity");
+    const gravIcon = this._el("touch-gravity-icon");
+    const gravLabel = this._el("touch-gravity-label");
+    const gravDir = state.gravityDir || "down";
+    if (gravBtn) {
+      gravBtn.classList.toggle("grav-up", gravDir === "up");
+      gravBtn.classList.toggle("grav-left", gravDir === "left");
+      gravBtn.classList.toggle("grav-right", gravDir === "right");
+    }
+    if (gravIcon) {
+      const arrows = { down: "&#8595;", up: "&#8593;", left: "&#8592;", right: "&#8594;" };
+      gravIcon.innerHTML = arrows[gravDir] || "&#8595;";
+    }
+    if (gravLabel) {
+      gravLabel.textContent = gravDir === "down" ? "GRAVITY" : gravDir.toUpperCase();
     }
   }
 }

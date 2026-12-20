@@ -65,10 +65,10 @@ export const EnemyHazards = {
     });
   },
 
-  updateSaws(saws, dt) {
+  updateSaws(saws, dt, speedScale = 1) {
     saws.forEach((saw) => {
       saw.rotation += 7.5 * dt;
-      PhysicsSystem.movePatrolBody(saw, saw._cfg, false);
+      PhysicsSystem.movePatrolBody(saw, saw._cfg, false, speedScale);
     });
   },
 };

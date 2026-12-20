@@ -211,7 +211,7 @@ export const PhysicsSystem = {
   /**
    * Shared patrol movement used by both moving platforms and patrolling saw traps.
    */
-  movePatrolBody(sprite, cfg, stopAtTurnaround = false) {
+  movePatrolBody(sprite, cfg, stopAtTurnaround = false, speedScale = 1) {
     const tx = cfg.goingToEnd ? cfg.toX : cfg.startX;
     const ty = cfg.goingToEnd ? cfg.toY : cfg.startY;
     const dist = Phaser.Math.Distance.Between(sprite.x, sprite.y, tx, ty);
@@ -227,7 +227,8 @@ export const PhysicsSystem = {
     const nextTx = cfg.goingToEnd ? cfg.toX : cfg.startX;
     const nextTy = cfg.goingToEnd ? cfg.toY : cfg.startY;
     const angle = Phaser.Math.Angle.Between(sprite.x, sprite.y, nextTx, nextTy);
-    sprite.body.setVelocity(Math.cos(angle) * cfg.speed, Math.sin(angle) * cfg.speed);
+    const effSpeed = cfg.speed * speedScale;
+    sprite.body.setVelocity(Math.cos(angle) * effSpeed, Math.sin(angle) * effSpeed);
   },
 
   applyGravityBlocksMode(gravityBlocks, moonActive) {
@@ -292,7 +293,7 @@ export const PhysicsSystem = {
     });
   },
 
-  updateMovingPlatforms(movingPlatforms, { sunActive, moonActive, isSignalActive }) {
+  updateMovingPlatforms(movingPlatforms, { sunActive, moonActive, timeScale = 1, isSignalActive }) {
     movingPlatforms.forEach((mp) => {
       const c = mp._cfg;
       const modeOk =
@@ -303,7 +304,7 @@ export const PhysicsSystem = {
         mp.body.setVelocity(0, 0);
         return;
       }
-      this.movePatrolBody(mp, c, true);
+      this.movePatrolBody(mp, c, true, timeScale);
     });
   },
 };
