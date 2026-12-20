@@ -139,8 +139,12 @@ export const ECLIPSE_CONFIG = Object.freeze({
 
 export const TIME_CONFIG = Object.freeze({
   SLOW_SCALE: 0.35,
-  DURATION_SEC: 4.5,
-  COOLDOWN_SEC: 5.0,
+  MAX_ENERGY: 100,
+  MIN_ACTIVATION_ENERGY: 25,
+  DRAIN_PER_SEC: 22,
+  REGEN_PER_SEC: 16,
+  COOLDOWN_SEC: 4.5,
+  CRYSTAL_ENERGY_BONUS: 30,
 });
 
 export const GEAR_SIZES = Object.freeze({

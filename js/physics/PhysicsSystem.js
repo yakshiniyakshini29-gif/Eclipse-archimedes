@@ -406,7 +406,7 @@ export const PhysicsSystem = {
     });
   },
 
-  updateDoors(scene, doors, { sunActive, eclipseActive, isSignalActive }) {
+  updateDoors(scene, doors, { sunActive, eclipseActive, timeScale = 1, isSignalActive }) {
     doors.forEach((door) => {
       const cfg = door._cfg;
       let shouldOpen = false;
@@ -424,7 +424,7 @@ export const PhysicsSystem = {
         scene.tweens.add({
           targets: door,
           y: shouldOpen ? door._openY : door._closedY,
-          duration: 320,
+          duration: Math.round(320 / Math.max(0.25, timeScale)),
           ease: "Cubic.easeOut",
         });
       }

@@ -57,8 +57,9 @@ export class GameScene extends Phaser.Scene {
       this.eclipseCooldown = 0;
       this.gravityDir = "down";
       this.timeSlowActive = false;
-      this.timeSlowRemaining = 0;
+      this.timeEnergy = TIME_CONFIG.MAX_ENERGY;
       this.timeCooldown = 0;
+      this.baseCameraZoom = 1;
       this.collectedCrystals = 0;
       this.elapsedSec = 0;
       this.isLevelOver = false;
@@ -127,7 +128,8 @@ export class GameScene extends Phaser.Scene {
     const zoomX = this.scale.width / 900;
     const zoomY = this.scale.height / 520;
     const zoom = Phaser.Math.Clamp(Math.min(zoomX, zoomY), 0.56, 1.35);
-    this.cameras.main.setZoom(zoom);
+    this.baseCameraZoom = zoom;
+    this.cameras.main.setZoom(this.timeSlowActive ? zoom * 1.035 : zoom);
   }
 
   isSunActive() {
@@ -267,28 +269,70 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  _spawnTimeDistortionWave(color) {
+    if (!this.playerController) return;
+    const ring = this.add
+      .circle(this.playerController.x, this.playerController.y, 18)
+      .setStrokeStyle(3, color, 0.9)
+      .setDepth(23);
+    this.tweens.add({
+      targets: ring,
+      scale: 5.5,
+      alpha: 0,
+      duration: 360,
+      ease: "Cubic.easeOut",
+      onComplete: () => ring.destroy(),
+    });
+  }
+
+  _setTimeSlowState(active, { fromDepletion = false } = {}) {
+    if (this.timeSlowActive === active) return;
+    this.timeSlowActive = active;
+
+    if (active) {
+      AudioEngine.playTimeSlowStart();
+      this._spawnTimeDistortionWave(0x72e0ff);
+      spawnBurst(this, this.playerController.x, this.playerController.y, 0x72e0ff, 18);
+      if (this.cameras && this.cameras.main) {
+        this.tweens.add({
+          targets: this.cameras.main,
+          zoom: (this.baseCameraZoom || 1) * 1.035,
+          duration: 240,
+          ease: "Cubic.easeOut",
+        });
+      }
+      GameUI.showToast("Chronos Slow Active!", 1400);
+    } else {
+      this.timeCooldown = fromDepletion ? TIME_CONFIG.COOLDOWN_SEC : TIME_CONFIG.COOLDOWN_SEC * 0.5;
+      AudioEngine.playTimeSlowEnd();
+      this._spawnTimeDistortionWave(0xc887ff);
+      if (this.cameras && this.cameras.main) {
+        this.tweens.add({
+          targets: this.cameras.main,
+          zoom: this.baseCameraZoom || 1,
+          duration: 220,
+          ease: "Cubic.easeOut",
+        });
+      }
+      GameUI.showToast(fromDepletion ? "Chronos Energy Depleted!" : "Chronos Flow Restored", 1200);
+    }
+
+    this._applyModeVisuals(false);
+    this._syncHUD();
+  }
+
   triggerTimeManipulation() {
     if (this.isLevelOver || this.isPaused || !this.playerController) return;
     if (this.timeSlowActive) {
-      this.timeSlowActive = false;
-      this.timeSlowRemaining = 0;
-      this.timeCooldown = TIME_CONFIG.COOLDOWN_SEC * 0.5;
-      this._applyModeVisuals(false);
-      GameUI.showToast("Chronos Flow Restored", 1200);
-      this._syncHUD();
+      this._setTimeSlowState(false, { fromDepletion: false });
       return;
     }
-    if (this.timeCooldown > 0) {
-      GameUI.showToast("Chronos hourglass recharging!", 1200);
+    if (this.timeCooldown > 0 || this.timeEnergy < TIME_CONFIG.MIN_ACTIVATION_ENERGY) {
+      AudioEngine.playClick();
+      GameUI.showToast("Chronos energy recharging!", 1200);
       return;
     }
-    this.timeSlowActive = true;
-    this.timeSlowRemaining = TIME_CONFIG.DURATION_SEC;
-    AudioEngine.playEclipse();
-    spawnBurst(this, this.playerController.x, this.playerController.y, 0x72e0ff, 16);
-    this._applyModeVisuals(false);
-    GameUI.showToast("Chronos Slow Active!", 1500);
-    this._syncHUD();
+    this._setTimeSlowState(true);
   }
 
   setPausedState(paused) {
@@ -358,6 +402,10 @@ export class GameScene extends Phaser.Scene {
       ECLIPSE_CONFIG.MAX_ENERGY,
       this.eclipseEnergy + ECLIPSE_CONFIG.CRYSTAL_ENERGY_BONUS
     );
+    this.timeEnergy = Math.min(
+      TIME_CONFIG.MAX_ENERGY,
+      this.timeEnergy + TIME_CONFIG.CRYSTAL_ENERGY_BONUS
+    );
     AudioEngine.playCrystal();
     spawnBurst(this, cr.x, cr.y, 0x7ae9ff, 18);
     this._syncHUD();
@@ -426,6 +474,7 @@ export class GameScene extends Phaser.Scene {
       energy: this.eclipseEnergy,
       cooldown: this.eclipseCooldown,
       timeSlowActive: this.timeSlowActive,
+      timeEnergy: this.timeEnergy,
       timeCooldown: this.timeCooldown,
       gravityDir: this.gravityDir,
       elapsedSec: this.elapsedSec,
@@ -434,15 +483,21 @@ export class GameScene extends Phaser.Scene {
 
   _updateTimeState(dt) {
     if (this.timeSlowActive) {
-      this.timeSlowRemaining -= dt;
-      if (this.timeSlowRemaining <= 0) {
-        this.timeSlowRemaining = 0;
-        this.timeSlowActive = false;
-        this.timeCooldown = TIME_CONFIG.COOLDOWN_SEC;
-        this._applyModeVisuals(false);
+      this.timeEnergy -= TIME_CONFIG.DRAIN_PER_SEC * dt;
+      if (this.timeEnergy <= 0) {
+        this.timeEnergy = 0;
+        this._setTimeSlowState(false, { fromDepletion: true });
       }
-    } else if (this.timeCooldown > 0) {
-      this.timeCooldown = Math.max(0, this.timeCooldown - dt);
+    } else {
+      if (this.timeCooldown > 0) {
+        this.timeCooldown = Math.max(0, this.timeCooldown - dt);
+      }
+      if (this.timeEnergy < TIME_CONFIG.MAX_ENERGY) {
+        this.timeEnergy = Math.min(
+          TIME_CONFIG.MAX_ENERGY,
+          this.timeEnergy + TIME_CONFIG.REGEN_PER_SEC * dt
+        );
+      }
     }
   }
 
@@ -505,6 +560,7 @@ export class GameScene extends Phaser.Scene {
     };
     PhysicsSystem.updateDoors(this, this.world.doors, modeState);
     PhysicsSystem.updateMovingPlatforms(this.world.movingPlatforms, modeState);
+    EnemyHazards.updateFallingBlocks(this.world.fallingBlocks, worldDt, worldScale);
     EnemyHazards.updateSaws(this.world.saws, worldDt, worldScale);
 
     this.backdrop.gears.forEach((g) => {
@@ -522,6 +578,20 @@ export class GameScene extends Phaser.Scene {
       else if (st.y < -30) st.y = viewH + 30;
       if (st.x > viewW + 30) st.x = -30;
       else if (st.x < -30) st.x = viewW + 30;
+    });
+
+    (this.backdrop.timeMotes || []).forEach((tm) => {
+      if (this.timeSlowActive) {
+        tm.x += tm._vx * dt * 0.5;
+        tm.y += tm._vy * dt * 0.5;
+        if (tm.y < -20) tm.y = viewH + 20;
+        if (tm.x < -20) tm.x = viewW + 20;
+        else if (tm.x > viewW + 20) tm.x = -20;
+        const pulse = 0.45 + 0.35 * Math.sin(time * 0.005 + tm._phase);
+        tm.setAlpha(pulse);
+      } else if (tm.alpha > 0) {
+        tm.setAlpha(Math.max(0, tm.alpha - dt * 3));
+      }
     });
 
     (this.world.gravitySwitches || []).forEach((sw, idx) => {

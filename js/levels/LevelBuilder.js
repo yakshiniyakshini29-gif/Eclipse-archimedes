@@ -67,7 +67,27 @@ export const LevelBuilder = {
       gravityStreams.push(st);
     }
 
-    return { celestialDisc, celestialRing, gears, modeTintOverlay, gravityStreams };
+    // Suspended Chronos Time Distortion Motes (screen-space, visible during slow-mo)
+    const timeMotes = [];
+    for (let i = 0; i < 20; i++) {
+      const tm = scene.add
+        .image(
+          Phaser.Math.Between(0, 1400),
+          Phaser.Math.Between(0, 900),
+          TEXTURE_KEYS.PARTICLE_GLOW
+        )
+        .setScrollFactor(0)
+        .setDepth(24)
+        .setTint(i % 2 === 0 ? 0x72e0ff : 0xc887ff)
+        .setScale(Phaser.Math.FloatBetween(0.45, 1.1))
+        .setAlpha(0);
+      tm._vx = Phaser.Math.FloatBetween(-14, 14);
+      tm._vy = Phaser.Math.FloatBetween(-18, -6);
+      tm._phase = Phaser.Math.FloatBetween(0, Math.PI * 2);
+      timeMotes.push(tm);
+    }
+
+    return { celestialDisc, celestialRing, gears, modeTintOverlay, gravityStreams, timeMotes };
   },
 
   buildWorld(scene, levelData, signalStates) {

@@ -501,6 +501,22 @@ class UIController {
       energyFill.style.width = `${Math.max(0, Math.min(100, state.energy))}%`;
     }
 
+    const timeFill = this._el("hud-time-fill");
+    if (timeFill) {
+      const tVal = state.timeEnergy !== undefined ? state.timeEnergy : 100;
+      timeFill.style.width = `${Math.max(0, Math.min(100, tVal))}%`;
+    }
+
+    const timeBadge = this._el("hud-time-badge");
+    if (timeBadge) {
+      timeBadge.classList.toggle("active", !!state.timeSlowActive);
+    }
+
+    const hudRoot = this._el("screen-hud");
+    if (hudRoot) {
+      hudRoot.classList.toggle("time-distorted", !!state.timeSlowActive);
+    }
+
     const modeBtn = this._el("touch-mode");
     if (modeBtn) {
       modeBtn.classList.toggle("sun-state", state.baseMode === "sun");
@@ -533,7 +549,8 @@ class UIController {
     if (timeBtn) {
       timeBtn.classList.toggle("active-time", !!state.timeSlowActive);
       const tOnCd = (state.timeCooldown || 0) > 0;
-      timeBtn.classList.toggle("on-cooldown", tOnCd);
+      const lowEnergy = !state.timeSlowActive && (state.timeEnergy !== undefined && state.timeEnergy < 25);
+      timeBtn.classList.toggle("on-cooldown", tOnCd || lowEnergy);
       if (timeCdBadge) {
         if (tOnCd) {
           timeCdBadge.classList.remove("hidden");

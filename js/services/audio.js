@@ -251,6 +251,17 @@ class SoundEngine {
       this._tone(587.33, 293.66, 0.22, "triangle", 0.28, 0);
     }
   }
+
+  playTimeSlowStart() {
+    this._tone(880, 260, 0.36, "sine", 0.3, 0);
+    this._tone(659.25, 220, 0.34, "triangle", 0.22, 0.04);
+    this._tone(1174.66, 587.33, 0.28, "sine", 0.16, 0.08);
+  }
+
+  playTimeSlowEnd() {
+    this._tone(260, 740, 0.24, "triangle", 0.28, 0);
+    this._tone(392, 987.77, 0.24, "sine", 0.22, 0.05);
+  }
 }
 
 export const AudioEngine = new SoundEngine();
